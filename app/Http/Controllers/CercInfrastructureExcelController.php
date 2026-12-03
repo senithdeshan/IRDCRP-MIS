@@ -58,17 +58,19 @@ class CercInfrastructureExcelController extends Controller
 
     public function template(Request $request, SimpleXlsxWorkbook $workbook): StreamedResponse
     {
-        $content = $workbook->write(['Minor_Tank' => [array_values(self::FIELDS)]]);
+        $type = $this->tankType($request);
+        $content = $workbook->write([ucfirst($type).'_Tank' => [array_values(self::FIELDS)]]);
 
-        return response()->streamDownload(fn () => print $content, 'cerc-minor-tank-template.xlsx', [
+        return response()->streamDownload(fn () => print $content, "cerc-{$type}-tank-template.xlsx", [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
 
     public function export(Request $request, SimpleXlsxWorkbook $workbook): StreamedResponse
     {
+        $type = $this->tankType($request);
         $rows = [array_values(self::FIELDS)];
-        foreach (CercInfrastructureAsset::query()->where('tank_type', 'minor')->orderBy('tank_name')->get() as $asset) {
+        foreach (CercInfrastructureAsset::query()->where('tank_type', $type)->orderBy('tank_name')->get() as $asset) {
             $row = [];
             foreach (array_keys(self::FIELDS) as $field) {
                 $value = $asset->{$field};
@@ -77,9 +79,9 @@ class CercInfrastructureExcelController extends Controller
             $rows[] = $row;
         }
 
-        $content = $workbook->write(['Minor_Tank' => $rows]);
+        $content = $workbook->write([ucfirst($type).'_Tank' => $rows]);
 
-        return response()->streamDownload(fn () => print $content, 'cerc-minor-tank-records.xlsx', [
+        return response()->streamDownload(fn () => print $content, "cerc-{$type}-tank-records.xlsx", [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
@@ -87,8 +89,12 @@ class CercInfrastructureExcelController extends Controller
     public function import(Request $request, SimpleXlsxWorkbook $workbook): RedirectResponse
     {
         $request->validate(['excel_file' => ['required', 'file', 'max:20480', 'mimes:xlsx']]);
+        $type = $this->tankType($request);
         $sheets = $workbook->read($request->file('excel_file')->getRealPath());
-        $rows = $sheets['Minor_Tank'] ?? $sheets['A_Scheme'] ?? null;
+        if (isset($sheets['A_Scheme'])) {
+            return $this->importStructured($sheets, $type, $request);
+        }
+        $rows = $sheets[ucfirst($type).'_Tank'] ?? $sheets['Minor_Tank'] ?? null;
         if (! is_array($rows) || $rows === []) {
             throw ValidationException::withMessages(['excel_file' => 'The workbook must contain a Minor_Tank sheet with the downloaded template headers.']);
         }
@@ -145,9 +151,9 @@ class CercInfrastructureExcelController extends Controller
                     $this->rowError($entry['row'], 'Scheme Name appears more than once in this workbook.');
                 }
                 $seen[$key] = true;
-                $asset = CercInfrastructureAsset::query()->where('tank_type', 'minor')->whereRaw('LOWER(tank_name) = ?', [$key])->first();
+                $asset = CercInfrastructureAsset::query()->where('tank_type', $type)->whereRaw('LOWER(tank_name) = ?', [$key])->first();
                 $isNew = ! $asset;
-                $data['tank_type'] = 'minor';
+                $data['tank_type'] = $type;
                 if ($isNew) {
                     $data['created_by'] = $request->user()->id;
                     $asset = new CercInfrastructureAsset;
@@ -155,12 +161,110 @@ class CercInfrastructureExcelController extends Controller
                 $asset->fill($data)->save();
                 $counts[$isNew ? 'added' : 'updated']++;
             }
+
             return $counts;
         });
 
-        return redirect()->route('cerc-assets.index')
+        return redirect()->route('cerc-assets.index', ['tank_type' => $type])
             ->with('status', "Excel import complete: {$counts['added']} schemes added, {$counts['updated']} updated.")
             ->with('import_summary', ['column_count' => count($indexes)]);
+    }
+
+    private function importStructured(array $sheets, string $type, Request $request): RedirectResponse
+    {
+        $definitions = [
+            'A_Scheme' => ['tank_registration_number' => 'Tank Registration Number', 'tank_name' => 'Tank Name'],
+            'B_CAC' => ['tank_registration_number' => 'Tank Registration Number', 'cmc_name' => 'CMC Name', 'cac_name' => 'CAC Name', 'member_name' => 'CAC Member Name', 'position' => 'Member Position', 'nic_number' => 'Member NIC Number', 'gender' => 'Member Gender', 'contact_number' => 'Member Contact Number'],
+            'C_Organization' => ['tank_registration_number' => 'Tank Registration Number', 'name' => 'Name of Farmer Organization', 'legal_registration_status' => 'Legal / Registration Status', 'registration_number' => 'Registration Number', 'registration_date' => 'Registration Date', 'address' => 'Address', 'contact_number' => 'Organization Contact Number', 'email' => 'Email Address', 'total_members' => 'Total Number of Members above available'],
+            'D_Members' => ['tank_registration_number' => 'Tank Registration Number', 'name_with_initials' => 'Name with Initials', 'gender' => 'Gender', 'nic_number' => 'NIC', 'phone_number' => 'Phone Number', 'address' => 'Address', 'land_extent_acres' => 'Land Extent (acres)', 'role_in_organization' => 'Role in Farmer Organization'],
+        ];
+        $parsed = [];
+        foreach ($definitions as $sheet => $fields) {
+            $rows = $sheets[$sheet] ?? [];
+            if ($rows === []) {
+                continue;
+            }
+            $headerNo = array_key_first($rows);
+            $headers = $rows[$headerNo];
+            $map = [];
+            foreach ($fields as $field => $label) {
+                foreach ($headers as $i => $header) {
+                    if ($this->normalizeHeader((string) $header) === $this->normalizeHeader($label)) {
+                        $map[$field] = $i;
+                        break;
+                    }
+                }
+            }
+            if (! isset($map['tank_registration_number'])) {
+                $this->rowError((int) $headerNo, "Missing Tank Registration Number column in {$sheet}.");
+            }
+            foreach ($rows as $number => $row) {
+                if ($number === $headerNo || collect($row)->every(fn ($v) => trim((string) $v) === '')) {
+                    continue;
+                }
+                $record = [];
+                foreach ($map as $field => $i) {
+                    $record[$field] = trim((string) ($row[$i] ?? '')) ?: null;
+                }
+                $reg = mb_strtolower((string) $record['tank_registration_number']);
+                if ($sheet === 'A_Scheme') {
+                    if (! $record['tank_registration_number'] || ! $record['tank_name']) {
+                        $this->rowError((int) $number, 'Tank Registration Number and Tank Name are required.');
+                    }
+                    $parsed[$reg]['scheme'] = $record;
+                } elseif ($sheet === 'B_CAC') {
+                    $parsed[$reg]['cac'][] = $record;
+                } elseif ($sheet === 'C_Organization') {
+                    $parsed[$reg]['organization'] = $record;
+                } else {
+                    $parsed[$reg]['members'][] = $record;
+                }
+            }
+        }
+        if ($parsed === []) {
+            throw ValidationException::withMessages(['excel_file' => 'The workbook has no scheme rows.']);
+        }
+
+        DB::transaction(function () use ($parsed, $type, $request): void {
+            foreach ($parsed as $item) {
+                if (! isset($item['scheme'])) {
+                    continue;
+                }
+                $scheme = $item['scheme'];
+                $asset = CercInfrastructureAsset::query()->where('tank_type', $type)->where('tank_registration_number', $scheme['tank_registration_number'])->first();
+                if (! $asset) {
+                    $asset = new CercInfrastructureAsset(['tank_type' => $type, 'created_by' => $request->user()->id]);
+                }
+                $asset->fill($scheme)->save();
+                if (array_key_exists('cac', $item)) {
+                    $asset->cacMembers()->delete();
+                    foreach ($item['cac'] as $member) {
+                        $asset->cacMembers()->create(collect($member)->except('tank_registration_number')->all());
+                    }
+                }
+                if (isset($item['organization'])) {
+                    $org = $item['organization'];
+                    $members = $item['members'] ?? [];
+                    $organization = $asset->farmerOrganization()->updateOrCreate([], [
+                        'name' => $org['name'] ?? 'Farmer Organization', 'legal_registration_status' => $org['legal_registration_status'] ?? 'Not stated',
+                        'registration_number' => $org['registration_number'], 'registration_date' => $org['registration_date'], 'address' => $org['address'],
+                        'contact_number' => $org['contact_number'], 'email' => $org['email'], 'total_members' => $org['total_members'] ?? count($members), 'created_by' => $request->user()->id,
+                    ]);
+                    $organization->members()->delete();
+                    foreach ($members as $member) {
+                        $organization->members()->create(collect($member)->except('tank_registration_number')->all());
+                    }
+                }
+            }
+        });
+
+        return redirect()->route('cerc-assets.index', ['tank_type' => $type])->with('status', 'CERC workbook imported successfully.');
+    }
+
+    private function tankType(Request $request): string
+    {
+        return in_array($request->input('tank_type', $request->query('tank_type', 'minor')), ['minor', 'major'], true)
+            ? $request->input('tank_type', $request->query('tank_type', 'minor')) : 'minor';
     }
 
     private function validateRecord(array $data, int $row): array
@@ -191,6 +295,7 @@ class CercInfrastructureExcelController extends Controller
         if ($validator->fails()) {
             $this->rowError($row, implode(' ', $validator->errors()->all()));
         }
+
         return $validator->validated();
     }
 
@@ -200,6 +305,7 @@ class CercInfrastructureExcelController extends Controller
             if (is_numeric($value) && (float) $value > 0 && (float) $value < 100000) {
                 return Carbon::create(1899, 12, 30)->addDays((int) $value)->toDateString();
             }
+
             return Carbon::parse($value)->toDateString();
         } catch (Throwable) {
             $this->rowError($row, 'Date fields must be valid Excel dates or YYYY-MM-DD.');

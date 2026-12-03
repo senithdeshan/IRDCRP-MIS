@@ -3,7 +3,7 @@
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">CERC · Minor Tank</p>
-                <h1 class="text-2xl font-semibold text-slate-950">{{ $editing ? 'Update Scheme Registration' : 'Scheme Registration' }}</h1>
+                <h1 class="text-2xl font-semibold text-slate-950">{{ $editing ? 'Edit CERC Tank' : 'Scheme Registration' }}</h1>
                 <p class="mt-1 text-sm text-slate-500">Enter the scheme, location, cost, contract, and safeguard details.</p>
             </div>
             <a href="{{ route('cerc-assets.index') }}" class="tank-rehab-secondary">Back to Scheme Details</a>
@@ -68,6 +68,7 @@
     <section class="irrigation-module px-4 py-6 sm:px-6 lg:px-8" x-data="adminDivisionPicker(@js($administrativeDivisions), @js($oldProvince), @js($oldDistrict), @js($oldDsDivision))">
         <form method="POST" enctype="multipart/form-data" action="{{ $editing ? route('cerc-assets.update', $asset) : route('cerc-assets.store') }}" class="mx-auto max-w-7xl space-y-6">
             @csrf
+            <input type="hidden" name="tank_type" value="{{ $asset->tank_type ?? request('tank_type', 'minor') }}">
             @if ($editing) @method('PUT') @endif
 
             @if ($errors->any())
@@ -99,6 +100,7 @@
                 </div>
             </section>
 
+            <p class="sr-only">Section A: Scheme Details</p>
             @foreach ($sections as $sectionTitle => $fields)
                 <section class="irrigation-form-card">
                     <header class="mb-6 border-b border-slate-100 pb-4"><h2 class="text-lg font-semibold text-slate-900">{{ $sectionTitle }}</h2></header>
@@ -119,6 +121,18 @@
                     </div>
                 </section>
             @endforeach
+
+            <section class="irrigation-form-card">
+                <header class="mb-6 border-b border-slate-100 pb-4"><h2 class="text-lg font-semibold text-slate-900">CAC members</h2><p class="mt-1 text-sm text-slate-500">Add committee members for this scheme. Leave a row blank to skip it.</p></header>
+                @php($cacRows = old('cac_members', isset($asset->id) ? $asset->cacMembers->toArray() : []))
+                @foreach (array_slice(array_pad($cacRows, max(1, count($cacRows)), []), 0, 20) as $i => $member)
+                    <div class="mb-4 grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                        @foreach (['cmc_name' => 'CMC Name', 'cac_name' => 'CAC Name', 'member_name' => 'Member Name', 'position' => 'Position', 'nic_number' => 'NIC', 'gender' => 'Gender', 'contact_number' => 'Contact Number'] as $field => $label)
+                            <label class="text-sm font-medium text-slate-700">{{ $label }}<input name="cac_members[{{ $i }}][{{ $field }}]" value="{{ $member[$field] ?? '' }}" class="mt-1 block w-full rounded-lg border-slate-300"></label>
+                        @endforeach
+                    </div>
+                @endforeach
+            </section>
 
             <section class="irrigation-form-card">
                 <header class="mb-6 border-b border-slate-100 pb-4"><h2 class="text-lg font-semibold text-slate-900">Construction progress and photos</h2><p class="mt-1 text-sm text-slate-500">Update progress and upload site evidence. Each photo slot accepts one image up to 10 MB.</p></header>

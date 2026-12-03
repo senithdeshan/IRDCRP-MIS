@@ -14,6 +14,7 @@
 
     <section class="px-4 py-6 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-7xl space-y-5">
+            <div class="flex justify-end"><a href="{{ route('farmer-organizations.create') }}" class="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Add Farmer Group</a></div>
             <div class="grid gap-4 md:grid-cols-5">
                 <div class="metric-tile p-5">
                     <p class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Farmer Groups</p>

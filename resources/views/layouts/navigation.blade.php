@@ -91,11 +91,31 @@
                     ['label' => 'Scheme Registration', 'route' => 'cerc-assets.create', 'params' => ['tank_type' => 'minor'], 'active' => 'cerc-assets.create', 'active_params' => ['tank_type' => 'minor']],
                     ['label' => 'Scheme Details', 'route' => 'cerc-assets.index', 'params' => ['tank_type' => 'minor'], 'active' => 'cerc-assets.index', 'active_params' => ['tank_type' => 'minor']],
                 ]],
+                ['label' => 'Major Tank', 'route' => 'cerc-assets.index', 'params' => ['tank_type' => 'major'], 'active' => 'cerc-assets.*', 'active_params' => ['tank_type' => 'major'], 'children' => [
+                    ['label' => 'Scheme Registration', 'route' => 'cerc-assets.create', 'params' => ['tank_type' => 'major'], 'active' => 'cerc-assets.create', 'active_params' => ['tank_type' => 'major']],
+                    ['label' => 'Scheme Details', 'route' => 'cerc-assets.index', 'params' => ['tank_type' => 'major'], 'active' => 'cerc-assets.index', 'active_params' => ['tank_type' => 'major']],
+                ]],
+                ['label' => 'Farmer Organizations & Members', 'route' => 'cerc-farmer-organizations.index', 'params' => ['tank_type' => 'minor'], 'active' => 'cerc-farmer-organizations.*'],
             ],
         ],
         ['label' => 'Reports', 'route' => 'reports.index', 'active' => 'reports.*', 'accent' => '#059669', 'icon' => 'reports', 'section' => 'Management'],
         ['label' => 'Settings', 'route' => 'settings.index', 'active' => 'settings.*', 'accent' => '#475569', 'icon' => 'settings', 'section' => 'Development'],
     ];
+
+    $filterNavItems = function (array $items) use (&$filterNavItems) {
+        $user = auth()->user();
+        if (! $user || $user->isSuperAdmin()) return $items;
+
+        return collect($items)->map(function ($item) use ($user, &$filterNavItems) {
+            $children = $filterNavItems($item['children'] ?? []);
+            $module = \App\Http\Middleware\EnsureModulePermission::moduleForRoute($item['route']);
+            $canView = $module && $user->hasModulePermission($module, 'view');
+            if (! $canView && $children === []) return null;
+            if (array_key_exists('children', $item)) $item['children'] = $children;
+            return $item;
+        })->filter()->values()->all();
+    };
+    $navItems = $filterNavItems($navItems);
 @endphp
 
 <div data-sidebar-root x-data="{ sidebarOpen: false }">

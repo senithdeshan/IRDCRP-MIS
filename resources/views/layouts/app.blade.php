@@ -76,6 +76,34 @@
             </div>
         </div>
 
+        @if (session('permission_denied'))
+            @php($permissionAlert = session('permission_denied'))
+            <dialog class="permission-alert" role="alertdialog" aria-labelledby="permission-denied-title" aria-describedby="permission-denied-message">
+                <button type="button" class="permission-alert-close" aria-label="Close" data-close-permission-alert>×</button>
+                <div class="permission-alert-content">
+                    <span class="permission-alert-icon" aria-hidden="true">!</span>
+                    <span class="permission-alert-badge">Permission required</span>
+                    <h2 id="permission-denied-title" class="permission-alert-title">{{ $permissionAlert['title'] }}</h2>
+                    <p id="permission-denied-message" class="permission-alert-description">{{ $permissionAlert['message'] }}</p>
+                </div>
+                <div class="permission-alert-actions">
+                    <button type="button" class="permission-alert-confirm" data-close-permission-alert>Got it</button>
+                </div>
+            </dialog>
+            <script>
+                (() => {
+                    const dialog = document.querySelector('.permission-alert');
+                    const close = () => { if (dialog?.open) dialog.close(); document.body.classList.remove('permission-alert-open'); };
+                    if (dialog && !dialog.open) dialog.showModal();
+                    if (dialog?.open) document.body.classList.add('permission-alert-open');
+                    dialog?.addEventListener('close', () => document.body.classList.remove('permission-alert-open'));
+                    dialog?.querySelectorAll('[data-close-permission-alert]').forEach((button) => button.addEventListener('click', close));
+                    dialog?.addEventListener('click', (event) => { if (event.target === dialog) close(); });
+                    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+                })();
+            </script>
+        @endif
+
         <script>
             (() => {
                 const dialog = document.querySelector('[data-confirm-dialog]');

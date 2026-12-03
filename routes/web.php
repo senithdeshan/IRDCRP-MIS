@@ -1,18 +1,22 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ProductivePartnershipEoiController;
-use App\Http\Controllers\StaffController;
-use App\Http\Controllers\StaffProfileController;
-use App\Http\Controllers\UserManagementController;
-use App\Http\Controllers\TankRegistrationController;
-use App\Http\Controllers\YouthWomenApplicantController;
-use App\Http\Controllers\FarmerOrganizationController;
-use App\Http\Controllers\IrrigationInfrastructureAssetController;
-use App\Http\Controllers\IrrigationFarmerOrganizationController;
-use App\Http\Controllers\IrrigationInfrastructureExcelController;
+use App\Http\Controllers\AgreementPrintController;
+use App\Http\Controllers\CercFarmerOrganizationController;
 use App\Http\Controllers\CercInfrastructureAssetController;
 use App\Http\Controllers\CercInfrastructureExcelController;
+use App\Http\Controllers\FarmerOrganizationController;
+use App\Http\Controllers\IndividualAgreementController;
+use App\Http\Controllers\IndividualWorkflowController;
+use App\Http\Controllers\IrrigationFarmerOrganizationController;
+use App\Http\Controllers\IrrigationInfrastructureAssetController;
+use App\Http\Controllers\IrrigationInfrastructureExcelController;
+use App\Http\Controllers\ProductivePartnershipEoiController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StaffProfileController;
+use App\Http\Controllers\TankRegistrationController;
+use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\YouthWomenApplicantController;
 use App\Models\StaffProfile;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -24,9 +28,9 @@ Route::get('/dashboard', function () {
         'staffCount' => User::count(),
         'activeStaffCount' => StaffProfile::where('employment_status', 'In service')->count(),
     ]);
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware(['auth', 'verified', 'module.permission'])->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'module.permission'])->group(function () {
     Route::get('/user-management', [UserManagementController::class, 'index'])->name('user-management.index');
     Route::get('/staff-profiles', [StaffProfileController::class, 'index'])->name('staff-profiles.index');
     Route::get('/staff-profiles/create', [StaffProfileController::class, 'create'])->name('staff-profiles.create');
@@ -90,30 +94,31 @@ Route::middleware('auth')->group(function () {
         Route::patch('/{eoi}/initial-stage', 'updateInitialStage')->name('initial-stage');
         Route::delete('/{eoi}', 'destroy')->name('destroy');
     });
-    Route::redirect('/component-1-2/selected-eois', '/component-1-2/received-all-eoi');
+    Route::redirect('/component-1-2/selected-eois', '/component-1-2/received-all-eoi')->name('selected-eois.redirect');
 
     Route::get('/component-1-2/selected-for-review-interview', [ProductivePartnershipEoiController::class, 'reviewedInterviews'])->name('reviewed-interviews.index');
-    Route::redirect('/component-1-2/selected-for-reviewed-interview', '/component-1-2/selected-for-review-interview');
+    Route::redirect('/component-1-2/selected-for-reviewed-interview', '/component-1-2/selected-for-review-interview')->name('reviewed-interviews.redirect');
     Route::patch('/component-1-2/selected-for-reviewed-interview/{eoi}/interview-marks', [ProductivePartnershipEoiController::class, 'updateInterviewMarks'])->name('reviewed-interviews.interview-marks');
     Route::patch('/component-1-2/selected-for-verification-field-visit/{eoi}/interview-marks', [ProductivePartnershipEoiController::class, 'updateInterviewMarks'])->name('field-visits.interview-marks');
     Route::get('/component-1-2/selected-for-verification-field-visit', [ProductivePartnershipEoiController::class, 'fieldVisits'])->name('field-visits.index');
     Route::patch('/component-1-2/selected-for-verification-field-visit/{eoi}/verification-status', [ProductivePartnershipEoiController::class, 'updateVerificationStatus'])->name('field-visits.verification-status');
-    Route::redirect('/component-1-2/selected-for-verification-field-visit-pass', '/component-1-2/selected-for-verification-field-visit');
-    Route::redirect('/component-1-2/selected-for-field-visit', '/component-1-2/selected-for-verification-field-visit');
-    Route::patch('/component-1-2/selected-for-field-visit/{eoi}/interview-marks', [ProductivePartnershipEoiController::class, 'updateInterviewMarks']);
-    Route::patch('/component-1-2/selected-for-field-visit/{eoi}/verification-status', [ProductivePartnershipEoiController::class, 'updateVerificationStatus']);
+    Route::redirect('/component-1-2/selected-for-verification-field-visit-pass', '/component-1-2/selected-for-verification-field-visit')->name('field-visits.pass-redirect');
+    Route::redirect('/component-1-2/selected-for-field-visit', '/component-1-2/selected-for-verification-field-visit')->name('field-visits.legacy-redirect');
+    Route::patch('/component-1-2/selected-for-field-visit/{eoi}/interview-marks', [ProductivePartnershipEoiController::class, 'updateInterviewMarks'])->name('field-visits.legacy-interview-marks');
+    Route::patch('/component-1-2/selected-for-field-visit/{eoi}/verification-status', [ProductivePartnershipEoiController::class, 'updateVerificationStatus'])->name('field-visits.legacy-verification-status');
     Route::get('/component-1-2/selected-for-proposal-preparation', [ProductivePartnershipEoiController::class, 'approved'])->name('approved-farmer-producer-groups.index');
-    Route::redirect('/component-1-2/approved-farmer-producer-groups', '/component-1-2/selected-for-proposal-preparation');
+    Route::redirect('/component-1-2/approved-farmer-producer-groups', '/component-1-2/selected-for-proposal-preparation')->name('approved-farmer-producer-groups.redirect');
     Route::get('/component-1-2/selected-for-proposal-preparation/{eoi}/edit', [ProductivePartnershipEoiController::class, 'editApproved'])->name('approved-farmer-producer-groups.edit');
     Route::patch('/component-1-2/selected-for-proposal-preparation/{eoi}', [ProductivePartnershipEoiController::class, 'updateApproved'])->name('approved-farmer-producer-groups.update');
     Route::patch('/component-1-2/selected-for-proposal-preparation/{eoi}/agreement-tracking', [ProductivePartnershipEoiController::class, 'updateAgreementTracking'])->name('approved-farmer-producer-groups.agreement-tracking');
 
-    Route::redirect('/component-1-2/selected-for-full-proposal-preparation', '/component-1-2/selected-for-proposal-preparation')->name('full-proposals.index');
+    Route::get('/component-1-2/selected-for-full-proposal-preparation', [ProductivePartnershipEoiController::class, 'approved'])->name('full-proposals.index');
+    Route::patch('/component-1-2/selected-for-full-proposal-preparation/{eoi}/status', [ProductivePartnershipEoiController::class, 'updateFullProposalStatus'])->name('full-proposals.status');
     Route::get('/component-1-2/agreement-signed-fpo', [ProductivePartnershipEoiController::class, 'agreementSignFop'])->name('agreement-sign-fop.index');
-    Route::redirect('/component-1-2/agreement-sign-fop', '/component-1-2/agreement-signed-fpo');
+    Route::redirect('/component-1-2/agreement-sign-fop', '/component-1-2/agreement-signed-fpo')->name('agreement-sign-fop.redirect');
     Route::patch('/component-1-2/agreement-signed-fpo/{eoi}/data', [ProductivePartnershipEoiController::class, 'updateAgreementEoiData'])->name('agreement-sign-fop.data');
     Route::get('/component-1-2/agreement-signed-fpo/{eoi}/documents/{document}', [ProductivePartnershipEoiController::class, 'downloadAgreementDocument'])->name('agreement-sign-fop.document');
-    Route::get('/component-1-2/agreement-signed-fpo/{eoi}/print/{stage?}', [\App\Http\Controllers\AgreementPrintController::class, 'farmer'])->name('agreement-sign-fop.print');
+    Route::get('/component-1-2/agreement-signed-fpo/{eoi}/print/{stage?}', [AgreementPrintController::class, 'farmer'])->name('agreement-sign-fop.print');
 
     Route::get('/component-1-3/youth-women-entrepreneurs', [YouthWomenApplicantController::class, 'overview'])->name('youth-women.index');
     Route::get('/component-1-3/received-eois', [YouthWomenApplicantController::class, 'index'])->name('individual-eois.index');
@@ -126,13 +131,13 @@ Route::middleware('auth')->group(function () {
         'full-proposals' => 'selected-for-full-proposal-preparation',
         'agreements' => 'agreement-sign',
     ] as $stage => $path) {
-        Route::get('/component-1-3/'.$path, [\App\Http\Controllers\IndividualWorkflowController::class, 'index'])
+        Route::get('/component-1-3/'.$path, [IndividualWorkflowController::class, 'index'])
             ->defaults('stage', $stage)->name('individual-workflow.'.$stage);
     }
-    Route::patch('/component-1-3/individual-workflow/{applicant}', [\App\Http\Controllers\IndividualWorkflowController::class, 'advance'])->name('individual-workflow.advance');
-    Route::patch('/component-1-3/individual-agreements/{eoi}/data', [\App\Http\Controllers\IndividualAgreementController::class, 'updateAgreementEoiData'])->name('individual-agreement.data');
-    Route::get('/component-1-3/individual-agreements/{eoi}/documents/{document}', [\App\Http\Controllers\IndividualAgreementController::class, 'downloadAgreementDocument'])->name('individual-agreement.document');
-    Route::get('/component-1-3/individual-agreements/{eoi}/print/{stage?}', [\App\Http\Controllers\AgreementPrintController::class, 'individual'])->name('individual-agreement.print');
+    Route::patch('/component-1-3/individual-workflow/{applicant}', [IndividualWorkflowController::class, 'advance'])->name('individual-workflow.advance');
+    Route::patch('/component-1-3/individual-agreements/{eoi}/data', [IndividualAgreementController::class, 'updateAgreementEoiData'])->name('individual-agreement.data');
+    Route::get('/component-1-3/individual-agreements/{eoi}/documents/{document}', [IndividualAgreementController::class, 'downloadAgreementDocument'])->name('individual-agreement.document');
+    Route::get('/component-1-3/individual-agreements/{eoi}/print/{stage?}', [AgreementPrintController::class, 'individual'])->name('individual-agreement.print');
     Route::view('/component-2', 'modules.coming-soon', [
         'title' => 'Component 2',
         'eyebrow' => 'Program component',
@@ -157,6 +162,8 @@ Route::middleware('auth')->group(function () {
         ->names('irrigation-farmer-organizations');
 
     Route::get('/cerc', [CercInfrastructureAssetController::class, 'overview'])->name('cerc.index');
+    Route::resource('cerc-farmer-organizations', CercFarmerOrganizationController::class)
+        ->names('cerc-farmer-organizations');
     Route::get('/cerc-assets/template', [CercInfrastructureExcelController::class, 'template'])->name('cerc-assets.template');
     Route::get('/cerc-assets/export', [CercInfrastructureExcelController::class, 'export'])->name('cerc-assets.export');
     Route::post('/cerc-assets/import', [CercInfrastructureExcelController::class, 'import'])->name('cerc-assets.import');

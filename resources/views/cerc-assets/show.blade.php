@@ -97,6 +97,15 @@
                 </div>
             </section>
 
+            <section class="irrigation-form-card irrigation-detail-card">
+                <div class="mb-5 border-b border-slate-100 pb-4"><h2 class="text-lg font-semibold text-slate-900">CAC members</h2></div>
+                @forelse ($asset->cacMembers as $member)
+                    <div class="grid gap-3 border-b border-slate-100 py-3 sm:grid-cols-4"><span>{{ $member->cmc_name ?: '—' }}</span><span>{{ $member->cac_name ?: '—' }}</span><span class="font-medium">{{ $member->member_name }}</span><span>{{ $member->position }}</span></div>
+                @empty
+                    <p class="text-sm text-slate-500">No CAC members recorded.</p>
+                @endforelse
+            </section>
+
             @foreach ($detailSections as $sectionTitle => $fields)
                 <section class="irrigation-form-card irrigation-detail-card">
                     <div class="mb-5 border-b border-slate-100 pb-4"><h2 class="text-lg font-semibold text-slate-900">{{ $sectionTitle }}</h2></div>

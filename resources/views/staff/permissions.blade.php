@@ -14,7 +14,7 @@
                     </span>
                     <div>
                         <h1>Assign permissions</h1>
-                        <p>Choose the actions this staff member can perform in each module.</p>
+                        <p>Choose which modules this staff member can access and what they can do in each one.</p>
                     </div>
                 </div>
                 <div class="permission-editor-user">

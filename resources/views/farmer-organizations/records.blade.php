@@ -14,6 +14,7 @@
 
     <section class="px-4 py-6 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-7xl space-y-5">
+            <div class="flex justify-end"><a href="{{ route('farmer-organizations.create') }}" class="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Add Farmer Group</a></div>
             @if (session('status'))
                 <div class="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
                     {{ session('status') }}
@@ -98,7 +99,7 @@
                     @endforeach
                 </select>
                 <select name="province" x-model="province" @change="district = ''" class="rounded-md border-slate-300 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
-                    <option value="">All provinces</option>
+                    <option value="">All Provinces</option>
                     @foreach ($provinces as $province)
                         <option value="{{ $province }}" @selected(request('province') === $province)>{{ $province }}</option>
                     @endforeach

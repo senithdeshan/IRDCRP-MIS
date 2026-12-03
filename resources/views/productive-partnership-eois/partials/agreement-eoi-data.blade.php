@@ -10,7 +10,7 @@
     }
 @endphp
 <x-modal name="eoi-data-{{ $eoi->id }}" :show="$failed" focusable>
-    <form method="POST" action="{{ route('agreement-sign-fop.data', $eoi) }}" role="dialog" aria-modal="true" aria-labelledby="eoi-data-title-{{ $eoi->id }}" class="text-left" x-data="agreementProgress(@js($progressAmounts))" @submit="saving = true" data-preserve-scroll>
+    <form method="POST" action="{{ route('agreement-sign-fop.data', $eoi) }}" enctype="multipart/form-data" role="dialog" aria-modal="true" aria-labelledby="eoi-data-title-{{ $eoi->id }}" class="text-left" x-data="agreementProgress(@js($progressAmounts))" @submit="saving = true" data-preserve-scroll>
         @csrf
         @method('PATCH')
         <input type="hidden" name="agreement_eoi_id" value="{{ $eoi->id }}">
@@ -57,6 +57,28 @@
                     <x-agreement-progress :stage="$key" :data="$progressAmounts" :live="true" />
                 </section>
             @endforeach
+            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h3 class="font-semibold text-slate-900">Agreement documents</h3>
+                <p class="mt-1 text-sm text-slate-500">Upload the approved proposal and supporting files. Each file can be up to 20 MB.</p>
+                @if (data_get($saved, 'full_proposal.path'))
+                    <a class="mt-3 inline-flex text-sm font-semibold text-emerald-800 underline" href="{{ route('agreement-sign-fop.document', [$eoi, 'proposal']) }}">{{ data_get($saved, 'full_proposal.name', 'Download current proposal') }}</a>
+                @endif
+                <label class="mt-4 block text-sm font-medium text-slate-700">Full proposal (PDF)
+                    <input type="file" name="full_proposal" accept="application/pdf,.pdf" class="mt-2 block w-full rounded-md border border-slate-300 bg-white text-sm">
+                    <x-input-error class="mt-1" :messages="$errors->agreementData->get('full_proposal')" />
+                </label>
+                <label class="mt-4 block text-sm font-medium text-slate-700">Supporting attachments
+                    <input type="file" name="attachments[]" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png" class="mt-2 block w-full rounded-md border border-slate-300 bg-white text-sm">
+                    <x-input-error class="mt-1" :messages="$errors->agreementData->get('attachments')" />
+                </label>
+                @if (filled($saved['attachments'] ?? []))
+                    <ul class="mt-3 space-y-1 text-sm">
+                        @foreach ($saved['attachments'] as $attachmentKey => $attachment)
+                            <li><a class="font-medium text-emerald-800 underline" href="{{ route('agreement-sign-fop.document', [$eoi, $attachmentKey]) }}">{{ $attachment['name'] ?? 'Attachment' }}</a></li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
         </div>
         <div class="flex items-center justify-end gap-3 border-t border-slate-200 bg-white px-6 py-4">
             <button type="button" @click="$dispatch('close')" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">Cancel</button>

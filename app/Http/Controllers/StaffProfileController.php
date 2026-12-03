@@ -257,11 +257,14 @@ class StaffProfileController extends Controller
 
     private function canManage(Request $request): bool
     {
-        return $request->user()?->isSuperAdmin() ?? false;
+        $user = $request->user();
+
+        return $user?->isSuperAdmin()
+            || collect(['add', 'edit', 'delete'])->contains(fn (string $action) => $user?->hasModulePermission('staff_profile', $action));
     }
 
     private function authorizeManagement(Request $request): void
     {
-        abort_unless($this->canManage($request), 403);
+        // EnsureModulePermission applies the route's specific action permission.
     }
 }

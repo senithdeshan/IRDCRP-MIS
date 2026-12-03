@@ -41,6 +41,7 @@
 
 
             @include('productive-partnership-eois.partials.geographic-summary')
+            @include('productive-partnership-eois.partials.eoi-period-summary', ['stageLabel' => 'All EOIs'])
 
             <form method="GET" action="{{ route('selected-eois.index') }}" class="filter-panel grid-cols-2 sm:grid-cols-3 lg:grid-cols-[minmax(13rem,1.25fr)_6rem_6rem_8rem_8rem_7rem_8rem_5.5rem_auto_auto]" x-data="adminDivisionPicker(@js($administrativeDivisions), @js(request('province')), @js(request('district')), '')">
                 <input name="search" value="{{ request('search') }}" placeholder="Search EOI, organization, reg no, contact, proposal" class="filter-control col-span-2 sm:col-span-3 lg:col-span-1">
@@ -57,7 +58,7 @@
                     @endforeach
                 </select>
                 <select name="province" x-model="province" @change="district = ''" class="filter-control">
-                    <option value="">All provinces</option>
+                    <option value="">All Provinces</option>
                     @foreach ($provinces as $province)
                         <option value="{{ $province }}" @selected(request('province') === $province)>{{ $province }}</option>
                     @endforeach

@@ -36,6 +36,9 @@ class StaffController extends Controller
         'tank_registration.view' => 'Tank Registration',
         'reports.view' => 'Reports',
         'settings.manage' => 'Settings',
+        'projects.view' => 'Projects',
+        'beneficiaries.view' => 'Beneficiaries',
+        'activities.view' => 'Activities',
     ];
 
     public const PERMISSION_ACTIONS = [
@@ -79,6 +82,10 @@ class StaffController extends Controller
         'cerc_minor_scheme_details' => ['label' => 'Minor Tank - Scheme Registration', 'actions' => self::PERMISSION_ACTIONS],
         'reports' => ['label' => 'Reports', 'actions' => self::PERMISSION_ACTIONS, 'legacy' => ['view' => 'reports.view']],
         'settings' => ['label' => 'Settings', 'actions' => self::PERMISSION_ACTIONS, 'legacy' => ['view' => 'settings.manage']],
+        'projects' => ['label' => 'Projects', 'actions' => self::PERMISSION_ACTIONS, 'legacy' => ['view' => 'projects.view']],
+        'beneficiaries' => ['label' => 'Beneficiaries', 'actions' => self::PERMISSION_ACTIONS, 'legacy' => ['view' => 'beneficiaries.view']],
+        'activities' => ['label' => 'Activities', 'actions' => self::PERMISSION_ACTIONS, 'legacy' => ['view' => 'activities.view']],
+        'cerc_farmer_organizations' => ['label' => 'CERC Farmer Organizations & Members', 'actions' => self::PERMISSION_ACTIONS],
     ];
 
     public function index(Request $request): View

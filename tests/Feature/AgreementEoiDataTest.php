@@ -17,10 +17,10 @@ class AgreementEoiDataTest extends TestCase
     {
         Storage::fake('local');
         $this->actingAs(User::factory()->create());
-        $eoi = ProductivePartnershipEoi::create(['eoi_number' => 'EOI-TEST', 'verification_status' => 'approved', 'full_proposal_status' => 'approved']);
+        $eoi = ProductivePartnershipEoi::create(['eoi_number' => 'EOI-TEST', 'verification_status' => 'approved', 'full_proposal_status' => 'approved', 'fop_agreement_tracking' => ['agreement_sign' => ['date' => '2026-09-15']]]);
         $payload = ['agreement_sign_date' => '2026-09-15', 'investment' => ['own' => '100.10', 'loan' => '200.20', 'grant' => '300.30'], 'tr1' => ['date' => '2026-09-16', 'own' => '10.50']];
-        $this->get(route('agreement-sign-fop.index'))->assertOk()->assertSee('Add EOI Data')->assertSee('Revised Investment');
-        $this->get(route('selected-eois.show', $eoi))->assertOk()->assertSee('EOI Data View Details')->assertSee('No EOI agreement data saved yet');
+        $this->get(route('agreement-sign-fop.index'))->assertOk()->assertSee('Update Financial Data')->assertSee('Revised Investment');
+        $this->get(route('selected-eois.show', $eoi))->assertOk()->assertSee('Financial Information');
         $this->patch(route('agreement-sign-fop.data', $eoi), $payload + [
             'full_proposal' => UploadedFile::fake()->create('proposal.pdf', 10, 'application/pdf'),
             'attachments' => [UploadedFile::fake()->create('support.pdf', 10, 'application/pdf')],
@@ -34,17 +34,17 @@ class AgreementEoiDataTest extends TestCase
         $this->assertSame($data['attachments'], $eoi->fresh()->agreement_eoi_data['attachments']);
         $this->get(route('agreement-sign-fop.index'))->assertOk()->assertSee('proposal.pdf');
         $this->get(route('selected-eois.show', $eoi))->assertOk()
-            ->assertSee('EOI Agreement &amp; Expenditure Path', false)
+            ->assertSee('Financial Information')
             ->assertSee('2026-09-15')->assertSee('2026-09-16')->assertSee('600.60')
-            ->assertSee('support.pdf')->assertSee('Not entered');
+            ->assertSee('support.pdf')->assertSee('Date pending');
     }
 
     public function test_invalid_data_and_unapproved_records_are_rejected(): void
     {
         $this->actingAs(User::factory()->create());
-        $eoi = ProductivePartnershipEoi::create(['eoi_number' => 'EOI-INVALID', 'verification_status' => 'approved', 'full_proposal_status' => 'approved']);
+        $eoi = ProductivePartnershipEoi::create(['eoi_number' => 'EOI-INVALID', 'verification_status' => 'approved', 'full_proposal_status' => 'approved', 'fop_agreement_tracking' => ['agreement_sign' => ['date' => '2026-09-15']]]);
         $this->patch(route('agreement-sign-fop.data', $eoi), ['investment' => ['own' => -1], 'tr1' => ['own' => 10]])
-            ->assertSessionHasErrors(['agreement_sign_date', 'investment.own', 'tr1.date'], null, 'agreementData');
+            ->assertSessionHasErrors(['investment.own', 'tr1.date'], null, 'agreementData');
         $this->assertNull($eoi->fresh()->agreement_eoi_data);
         $eoi->update(['full_proposal_status' => 'pending']);
         $this->patch(route('agreement-sign-fop.data', $eoi), [])->assertForbidden();

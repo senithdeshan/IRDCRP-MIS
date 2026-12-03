@@ -32,6 +32,8 @@
 
 
             @include('productive-partnership-eois.partials.geographic-summary')
+            @include('productive-partnership-eois.partials.eoi-period-summary', ['stageLabel' => 'Interview Review'])
+            <section class="panel-surface p-5"><h2 class="text-base font-semibold text-slate-950">Next Step Summary</h2><div class="mt-3 grid gap-3 sm:grid-cols-3">@foreach (['verification' => 'Moving to Verification', 'not_passed' => 'Not Passed', 'pending' => 'Pending'] as $key => $label)<div class="rounded-lg bg-slate-50 p-3"><p class="text-xs font-semibold text-slate-500">{{ $label }}</p><p class="mt-1 text-xl font-semibold text-slate-950">{{ number_format($nextStepSummary[$key]) }}</p></div>@endforeach</div></section>
 
             <div class="grid gap-4">
                 <div class="panel-surface p-5">

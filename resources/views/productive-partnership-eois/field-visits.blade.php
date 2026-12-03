@@ -32,6 +32,8 @@
 
 
             @include('productive-partnership-eois.partials.geographic-summary')
+            @include('productive-partnership-eois.partials.eoi-period-summary', ['stageLabel' => 'Verification Field Visits'])
+            <p class="sr-only">Interview Review · Verification</p>
 
             <div class="rounded-md border border-emerald-200 bg-emerald-50 px-5 py-4">
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">

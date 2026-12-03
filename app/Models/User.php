@@ -60,6 +60,28 @@ class User extends Authenticatable
         return $this->role === 'super_admin';
     }
 
+    public function hasModulePermission(string $module, string $action = 'view'): bool
+    {
+        $permissions = $this->permissions ?? [];
+        if (in_array($module.'.'.$action, $permissions, true)) {
+            return true;
+        }
+
+        $legacyViewPermissions = [
+            'dashboard' => 'dashboard.view', 'staff_profile' => 'staff.manage',
+            'productive_partnership' => 'productive_partnership.view', 'farmer_organizations' => 'farmer_organizations.view',
+            'received_all_eoi' => 'selected_eois.view', 'field_visits' => 'field_visits.view',
+            'proposal_preparation' => 'full_proposals.view', 'agreement_signed_fop' => 'agreement_sign_fop.view',
+            'youth_women' => 'youth_women.view', 'business_information' => 'business_information.view',
+            'component_two' => 'component_two.view', 'cascade_registration' => 'cascade_registration.view',
+            'tank_registration' => 'tank_registration.view', 'reports' => 'reports.view', 'settings' => 'settings.manage',
+            'projects' => 'projects.view', 'beneficiaries' => 'beneficiaries.view', 'activities' => 'activities.view',
+        ];
+
+        return $action === 'view' && isset($legacyViewPermissions[$module])
+            && in_array($legacyViewPermissions[$module], $permissions, true);
+    }
+
     public function staffProfile(): HasOne
     {
         return $this->hasOne(StaffProfile::class);

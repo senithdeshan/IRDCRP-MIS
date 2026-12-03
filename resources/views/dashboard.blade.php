@@ -19,8 +19,12 @@
                         <p class="mt-3 text-sm leading-6 text-slate-200">Your staff, permissions, core modules, and reporting areas are now arranged in a focused management shell.</p>
                     </div>
                     <div class="mt-7 flex flex-wrap gap-3">
-                        <a href="{{ route('staff-profiles.index') }}" class="rounded-md bg-white px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-slate-100">View Staff Profiles</a>
-                        <a href="{{ route('reports.index') }}" class="rounded-md border border-white/25 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10">Reports</a>
+                        @if (auth()->user()->isSuperAdmin() || auth()->user()->hasModulePermission('staff_profile', 'view'))
+                            <a href="{{ route('staff-profiles.index') }}" class="rounded-md bg-white px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-slate-100">View Staff Profiles</a>
+                        @endif
+                        @if (auth()->user()->isSuperAdmin() || auth()->user()->hasModulePermission('reports', 'view'))
+                            <a href="{{ route('reports.index') }}" class="rounded-md border border-white/25 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10">Reports</a>
+                        @endif
                     </div>
                 </div>
 
@@ -37,16 +41,18 @@
             </div>
 
             <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-                @foreach ([
-                    ['title' => 'Component 1.2', 'route' => 'productive-partnership.index', 'value' => 'Main', 'tone' => 'border-amber-200 bg-amber-50 text-amber-800'],
-                    ['title' => 'Farmer Organizations', 'route' => 'farmer-organizations.index', 'value' => 'First', 'tone' => 'border-emerald-200 bg-emerald-50 text-emerald-800'],
-                    ['title' => 'Component 1.3', 'route' => 'youth-women.index', 'value' => 'Main', 'tone' => 'border-violet-200 bg-violet-50 text-violet-800'],
-                    ['title' => 'Business Information', 'route' => 'business-information.index', 'value' => 'First', 'tone' => 'border-sky-200 bg-sky-50 text-sky-800'],
-                    ['title' => 'Component 2', 'route' => 'component-two.index', 'value' => 'Main', 'tone' => 'border-cyan-200 bg-cyan-50 text-cyan-800'],
-                    ['title' => 'Cascade Registration', 'route' => 'cascade-registration.index', 'value' => 'Setup', 'tone' => 'border-emerald-200 bg-emerald-50 text-emerald-800'],
-                    ['title' => 'Tank Registration', 'route' => 'tank-registration.index', 'value' => 'Soon', 'tone' => 'border-blue-200 bg-blue-50 text-blue-800'],
-                    ['title' => 'Reports', 'route' => 'reports.index', 'value' => 'Soon', 'tone' => 'border-teal-200 bg-teal-50 text-teal-800'],
-                ] as $module)
+                @php($dashboardModules = [
+                    ['title' => 'Component 1.2', 'route' => 'productive-partnership.index', 'permission' => 'productive_partnership', 'value' => 'Main', 'tone' => 'border-amber-200 bg-amber-50 text-amber-800'],
+                    ['title' => 'Farmer Organizations', 'route' => 'farmer-organizations.index', 'permission' => 'farmer_organizations', 'value' => 'First', 'tone' => 'border-emerald-200 bg-emerald-50 text-emerald-800'],
+                    ['title' => 'Component 1.3', 'route' => 'youth-women.index', 'permission' => 'youth_women', 'value' => 'Main', 'tone' => 'border-violet-200 bg-violet-50 text-violet-800'],
+                    ['title' => 'Business Information', 'route' => 'business-information.index', 'permission' => 'business_information', 'value' => 'First', 'tone' => 'border-sky-200 bg-sky-50 text-sky-800'],
+                    ['title' => 'Component 2', 'route' => 'component-two.index', 'permission' => 'component_two', 'value' => 'Main', 'tone' => 'border-cyan-200 bg-cyan-50 text-cyan-800'],
+                    ['title' => 'Cascade Registration', 'route' => 'cascade-registration.index', 'permission' => 'cascade_registration', 'value' => 'Setup', 'tone' => 'border-emerald-200 bg-emerald-50 text-emerald-800'],
+                    ['title' => 'Tank Registration', 'route' => 'tank-registration.index', 'permission' => 'tank_registration', 'value' => 'Soon', 'tone' => 'border-blue-200 bg-blue-50 text-blue-800'],
+                    ['title' => 'Reports', 'route' => 'reports.index', 'permission' => 'reports', 'value' => 'Soon', 'tone' => 'border-teal-200 bg-teal-50 text-teal-800'],
+                ])
+                @foreach ($dashboardModules as $module)
+                    @if (auth()->user()->isSuperAdmin() || auth()->user()->hasModulePermission($module['permission'], 'view'))
                     <a href="{{ route($module['route']) }}" class="module-card block p-5">
                         <div class="flex items-center justify-between gap-4">
                             <h3 class="font-semibold text-slate-950">{{ $module['title'] }}</h3>
@@ -54,6 +60,7 @@
                         </div>
                         <p class="mt-4 text-sm leading-6 text-slate-500">Prepared as a dedicated module area for the next phase.</p>
                     </a>
+                    @endif
                 @endforeach
             </div>
 

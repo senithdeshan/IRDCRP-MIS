@@ -13,7 +13,10 @@ class AgreementPrintController extends Controller
 {
     public function farmer(ProductivePartnershipEoi $eoi, string $stage = 'all')
     {
-        abort_unless($eoi->verification_status === 'approved' && filled(data_get($eoi->fop_agreement_tracking, 'agreement_sign.date')), 403);
+        abort_unless($eoi->verification_status === 'approved'
+            && $eoi->full_proposal_status === 'approved'
+            && filled(data_get($eoi->fop_agreement_tracking, 'agreement_sign.date')), 403);
+
         return $this->report($eoi, $stage, 'Component 1.2 · Farmer Producer Group', [
             'Farmer organization' => $eoi->organization_name,
             'Registration number' => $eoi->registration_number,
@@ -29,6 +32,7 @@ class AgreementPrintController extends Controller
     public function individual(YouthWomenApplicant $eoi, string $stage = 'all')
     {
         abort_unless(in_array($eoi->current_workflow_stage, ['agreement', 'completed'], true), 403);
+
         return $this->report($eoi, $stage, 'Component 1.3 · Individual Entrepreneur', [
             'Applicant' => $eoi->applicant_name,
             'NIC' => $eoi->nic,
@@ -70,12 +74,14 @@ class AgreementPrintController extends Controller
             $pdf->setPaper('A4');
             $pdf->render();
             $filename = Str::slug($eoi->eoi_number).'-'.$stage.'-payment-report.pdf';
+
             return response($pdf->output())->withHeaders([
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'attachment; filename="'.$filename.'"',
                 'Cache-Control' => 'private, no-store',
             ]);
         }
+
         return response()->view('agreements.print', $viewData)->header('Cache-Control', 'private, no-store');
     }
 }

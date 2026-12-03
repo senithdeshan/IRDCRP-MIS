@@ -2,11 +2,12 @@
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
+                <div class="mb-2 flex gap-2"><a class="cerc-excel-link" href="{{ route('cerc-assets.index', ['tank_type' => 'minor']) }}">Minor Tanks</a><a class="cerc-excel-link" href="{{ route('cerc-assets.index', ['tank_type' => 'major']) }}">Major Tanks</a></div>
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">CERC Â· Minor Tank</p>
                 <h1 class="text-2xl font-semibold text-slate-950">Scheme Details</h1>
-                <p class="mt-1 text-sm text-slate-500">Review and manage registered Minor Tank schemes.</p>
+                <p class="mt-1 text-sm text-slate-500">Review and manage registered {{ $tankLabel }} schemes.</p>
             </div>
-            <a href="{{ route('cerc-assets.create') }}" class="tank-rehab-action">Register scheme</a>
+            <a href="{{ route('cerc-assets.create', ['tank_type' => $tankType]) }}" class="tank-rehab-action">Register scheme</a>
         </div>
     </x-slot>
 
@@ -16,19 +17,19 @@
             @if ($errors->has('excel_file'))<div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ $errors->first('excel_file') }}</div>@endif
 
             <div class="grid gap-4 sm:grid-cols-3">
-                @foreach ([['Registered schemes', $summary['total'], 'All Minor Tank scheme records', 'emerald'], ['In progress', $summary['in_progress'], 'Progress reported below 100%', 'sky'], ['Completed', $summary['completed'], 'Progress at 100%', 'violet']] as [$title, $count, $caption, $tone])
+                @foreach ([['Registered schemes', $summary['total'], 'All '.$tankLabel.' scheme records', 'emerald'], ['In progress', $summary['in_progress'], 'Progress reported below 100%', 'sky'], ['Completed', $summary['completed'], 'Progress at 100%', 'violet']] as [$title, $count, $caption, $tone])
                     <article class="cerc-summary-card cerc-summary-{{ $tone }}"><div class="flex items-start justify-between gap-3"><div><p class="text-sm font-semibold text-slate-600">{{ $title }}</p><p class="mt-2 text-3xl font-bold tracking-tight text-slate-950">{{ number_format($count) }}</p></div><span class="cerc-summary-dot" aria-hidden="true"></span></div><p class="mt-3 text-xs text-slate-500">{{ $caption }}</p></article>
                 @endforeach
             </div>
 
             <section class="cerc-filter-card">
                 <div class="mb-3 flex flex-wrap items-end justify-between gap-2"><div><h2 class="font-semibold text-slate-950">Filter schemes</h2><p class="mt-0.5 text-xs text-slate-500">Narrow results by location, contract status, or a scheme keyword.</p></div><span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{{ number_format($assets->total()) }} results</span></div>
-                <form method="GET" action="{{ route('cerc-assets.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                <form method="GET" action="{{ route('cerc-assets.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6"><input type="hidden" name="tank_type" value="{{ $tankType }}">
                     <label class="cerc-filter-field lg:col-span-2"><span>Search</span><input type="search" name="search" value="{{ request('search') }}" placeholder="Scheme, contract no., contractor"></label>
                     <label class="cerc-filter-field"><span>Province</span><select name="province"><option value="">All provinces</option>@foreach ($provinces as $province)<option value="{{ $province }}" @selected(request('province') === $province)>{{ $province }}</option>@endforeach</select></label>
                     <label class="cerc-filter-field"><span>District</span><select name="district"><option value="">All districts</option>@foreach ($districts as $district)<option value="{{ $district }}" @selected(request('district') === $district)>{{ $district }}</option>@endforeach</select></label>
                     <label class="cerc-filter-field"><span>Contract status</span><select name="contract_status"><option value="">All statuses</option>@foreach ($contractStatuses as $status)<option value="{{ $status }}" @selected(request('contract_status') === $status)>{{ $status }}</option>@endforeach</select></label>
-                    <div class="flex items-end gap-2"><button type="submit" class="tank-rehab-action flex-1 justify-center">Apply</button><a href="{{ route('cerc-assets.index') }}" class="cerc-filter-reset" aria-label="Clear filters" title="Clear filters">Clear</a></div>
+                    <div class="flex items-end gap-2"><button type="submit" class="tank-rehab-action flex-1 justify-center">Apply</button><a href="{{ route('cerc-assets.index', ['tank_type' => $tankType]) }}" class="cerc-filter-reset" aria-label="Clear filters" title="Clear filters">Clear</a></div>
                 </form>
             </section>
 

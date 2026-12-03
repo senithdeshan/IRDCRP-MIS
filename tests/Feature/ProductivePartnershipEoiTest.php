@@ -234,7 +234,7 @@ class ProductivePartnershipEoiTest extends TestCase
         $this->actingAs($user)->get(route('selected-eois.show', $eoi))
             ->assertSee('Interview Change History')
             ->assertSee('Resubmit')
-            ->assertSee('Likely amature')
+            ->assertSee('Likely a Mature')
             ->assertSee('Improved after resubmission');
     }
 
@@ -408,7 +408,7 @@ class ProductivePartnershipEoiTest extends TestCase
 
         $fresh = $eoi->fresh();
         $this->assertSame('Draft proposal dispatched', $fresh->fop_agreement_tracking['draft_proposal_fop']['value']);
-        $this->assertSame('Agreement Sign', $fresh->currentAgreementTrackingStage()['label']);
+        $this->assertSame('Agreement Signed', $fresh->currentAgreementTrackingStage()['label']);
 
         $this->actingAs($user)->get(route('approved-farmer-producer-groups.index'))
             ->assertOk()

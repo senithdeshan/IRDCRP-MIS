@@ -33,6 +33,7 @@
             </div>
 
             @include('productive-partnership-eois.partials.geographic-summary')
+            @include('productive-partnership-eois.partials.eoi-period-summary', ['stageLabel' => 'Proposal Preparation'])
 
             <form method="GET" action="{{ route('approved-farmer-producer-groups.index') }}" class="filter-panel grid-cols-2 sm:grid-cols-3 xl:grid-cols-4" x-data="adminDivisionPicker(@js(config('admin_divisions.provinces', [])), @js(request('province')), @js(request('district')), '')">
                 <input name="search" value="{{ request('search') }}" placeholder="Search EOI, organization, contact, proposal" class="filter-control col-span-2 sm:col-span-3 xl:col-span-2">
@@ -170,6 +171,16 @@
                                             <a href="{{ route('selected-eois.show', [$eoi, 'from' => request()->fullUrl()]) }}" data-preserve-scroll-link aria-label="View {{ $eoi->eoi_number }}" title="View" class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"><svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></a>
                                             <button type="button" @click="trackingOpen = true" class="record-action-btn record-action-primary">Update</button>
                                         </div>
+                                        <form method="POST" action="{{ route('full-proposals.status', $eoi) }}" class="mt-3 grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+                                            @csrf @method('PATCH')
+                                            <label class="text-xs font-semibold text-slate-600">Full proposal decision
+                                                <select name="full_proposal_status" class="mt-1 w-full rounded-md border-slate-300 text-sm"><option value="pending" @selected(($eoi->full_proposal_status ?? 'pending') === 'pending')>Pending</option><option value="approved" @selected($eoi->full_proposal_status === 'approved')>Approved</option><option value="rejected" @selected($eoi->full_proposal_status === 'rejected')>Rejected</option></select>
+                                            </label>
+                                            <label class="text-xs font-semibold text-slate-600">Review note
+                                                <input name="full_proposal_notes" value="{{ $eoi->full_proposal_notes }}" class="mt-1 w-full rounded-md border-slate-300 text-sm" maxlength="5000" placeholder="Optional note">
+                                            </label>
+                                            <button class="rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 sm:col-span-2">Save decision</button>
+                                        </form>
                                     </td>
                                 </tr>
                             @empty

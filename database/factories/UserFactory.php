@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Http\Controllers\StaffController;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -30,7 +31,21 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            // Feature tests use a full-access account unless a test overrides permissions.
+            'permissions' => self::allModulePermissions(),
         ];
+    }
+
+    private static function allModulePermissions(): array
+    {
+        $permissions = array_keys(StaffController::PERMISSIONS);
+        foreach (StaffController::PERMISSION_MODULES as $module => $details) {
+            foreach (array_keys($details['actions']) as $action) {
+                $permissions[] = $details['legacy'][$action] ?? $module.'.'.$action;
+            }
+        }
+
+        return array_values(array_unique($permissions));
     }
 
     /**

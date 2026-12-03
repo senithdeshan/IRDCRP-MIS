@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\ProductivePartnershipEoi;
-use App\Models\YouthWomenApplicant;
 use App\Models\User;
+use App\Models\YouthWomenApplicant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -23,7 +23,7 @@ class AgreementPrintTest extends TestCase
 
     public function test_farmer_full_and_individual_stage_reports_use_saved_amounts(): void
     {
-        $eoi = ProductivePartnershipEoi::create(['eoi_number' => 'EOI/PP/2026/1/11', 'organization_name' => 'Print Group', 'verification_status' => 'approved', 'full_proposal_status' => 'approved', 'agreement_eoi_data' => $this->data()]);
+        $eoi = ProductivePartnershipEoi::create(['eoi_number' => 'EOI/PP/2026/1/11', 'organization_name' => 'Print Group', 'verification_status' => 'approved', 'full_proposal_status' => 'approved', 'fop_agreement_tracking' => ['agreement_sign' => ['date' => '2026-09-15']], 'agreement_eoi_data' => $this->data()]);
         $this->get(route('agreement-sign-fop.print', $eoi))->assertRedirect(route('login'));
         $this->actingAs(User::factory()->create());
         $this->get(route('agreement-sign-fop.print', $eoi))->assertOk()

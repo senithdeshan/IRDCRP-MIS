@@ -9,6 +9,7 @@ use Dompdf\Options;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class CercInfrastructureAssetController extends Controller
@@ -27,10 +28,13 @@ class CercInfrastructureAssetController extends Controller
 
     public function overview(): View
     {
+        $minorCount = CercInfrastructureAsset::where('tank_type', 'minor')->count();
+        $majorCount = CercInfrastructureAsset::where('tank_type', 'major')->count();
+
         return view('cerc-assets.overview', [
-            'schemeCount' => CercInfrastructureAsset::where('tank_type', 'minor')->count(),
-            'minorSchemeCount' => CercInfrastructureAsset::where('tank_type', 'minor')->count(),
-            'majorSchemeCount' => 0,
+            'schemeCount' => $minorCount + $majorCount,
+            'minorSchemeCount' => $minorCount,
+            'majorSchemeCount' => $majorCount,
         ]);
     }
 
@@ -39,7 +43,8 @@ class CercInfrastructureAssetController extends Controller
         $perPage = in_array((int) $request->query('per_page', 25), [25, 50, 100], true)
             ? (int) $request->query('per_page', 25)
             : 25;
-        $baseQuery = CercInfrastructureAsset::query()->where('tank_type', 'minor');
+        $tankType = $this->tankType($request);
+        $baseQuery = CercInfrastructureAsset::query()->where('tank_type', $tankType);
         $query = clone $baseQuery;
 
         foreach (['province', 'district', 'contract_status'] as $filter) {
@@ -57,7 +62,8 @@ class CercInfrastructureAssetController extends Controller
         }
 
         return view('cerc-assets.index', [
-            'tankType' => 'minor',
+            'tankType' => $tankType,
+            'tankLabel' => $this->tankLabel($tankType),
             'assets' => $query->latest()->paginate($perPage)->appends($request->query()),
             'perPage' => $perPage,
             'summary' => [
@@ -71,9 +77,11 @@ class CercInfrastructureAssetController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        $asset = new CercInfrastructureAsset(['tank_type' => 'minor']);
+        $tankType = $this->tankType($request);
+        $asset = new CercInfrastructureAsset(['tank_type' => $tankType]);
+
         return view('cerc-assets.form', [
             'asset' => $asset,
             'editing' => false,
@@ -84,7 +92,7 @@ class CercInfrastructureAssetController extends Controller
 
     public function show(CercInfrastructureAsset $cercInfrastructureAsset): View
     {
-        abort_unless($cercInfrastructureAsset->tank_type === 'minor', 404);
+        $cercInfrastructureAsset->load('cacMembers');
 
         $mapRecord = new TankRegistration([
             'tank_name' => $cercInfrastructureAsset->tank_name,
@@ -102,7 +110,7 @@ class CercInfrastructureAssetController extends Controller
 
     public function pdf(CercInfrastructureAsset $cercInfrastructureAsset)
     {
-        abort_unless($cercInfrastructureAsset->tank_type === 'minor', 404);
+        $cercInfrastructureAsset->load('cacMembers');
 
         $photos = [];
         foreach (self::IMAGE_FIELDS as $label => $column) {
@@ -113,7 +121,7 @@ class CercInfrastructureAssetController extends Controller
                 : null;
         }
 
-        $options = new Options();
+        $options = new Options;
         $options->set('isRemoteEnabled', false);
         $pdf = new Dompdf($options);
         $pdf->loadHtml(view('cerc-assets.pdf', ['asset' => $cercInfrastructureAsset, 'photos' => $photos])->render(), 'UTF-8');
@@ -122,24 +130,28 @@ class CercInfrastructureAssetController extends Controller
 
         return response($pdf->output(), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.\Illuminate\Support\Str::slug($cercInfrastructureAsset->tank_name ?: 'minor-tank-scheme').'-details.pdf"',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug($cercInfrastructureAsset->tank_name ?: 'minor-tank-scheme').'-details.pdf"',
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
+        $cacMembers = $data['cac_members'] ?? [];
+        $cacMembers = array_values(array_filter($cacMembers, fn ($member) => filled($member['member_name'] ?? null)));
+        unset($data['cac_members']);
         $this->storePhotos($request, $data);
-        $data['tank_type'] = 'minor';
+        $data['tank_type'] = $this->tankType($request);
         $data['created_by'] = $request->user()->id;
         $asset = CercInfrastructureAsset::create($data);
+        $asset->cacMembers()->createMany($cacMembers);
 
-        return redirect()->route('cerc-assets.show', $asset)->with('status', 'Minor Tank scheme registered successfully.');
+        return redirect()->route('cerc-assets.index', ['tank_type' => $asset->tank_type])->with('status', $this->tankLabel($asset->tank_type).' scheme registered successfully.');
     }
 
     public function edit(CercInfrastructureAsset $cercInfrastructureAsset): View
     {
-        abort_unless($cercInfrastructureAsset->tank_type === 'minor', 404);
+        $cercInfrastructureAsset->load('cacMembers');
 
         return view('cerc-assets.form', [
             'asset' => $cercInfrastructureAsset,
@@ -151,8 +163,10 @@ class CercInfrastructureAssetController extends Controller
 
     public function update(Request $request, CercInfrastructureAsset $cercInfrastructureAsset): RedirectResponse
     {
-        abort_unless($cercInfrastructureAsset->tank_type === 'minor', 404);
         $data = $this->validated($request);
+        $cacMembers = $data['cac_members'] ?? [];
+        $cacMembers = array_values(array_filter($cacMembers, fn ($member) => filled($member['member_name'] ?? null)));
+        unset($data['cac_members'], $data['tank_type']);
         $oldPhotos = [];
         foreach (self::IMAGE_FIELDS as $input => $column) {
             unset($data[$input]);
@@ -162,16 +176,18 @@ class CercInfrastructureAssetController extends Controller
             }
         }
         $cercInfrastructureAsset->update($data);
+        $cercInfrastructureAsset->cacMembers()->delete();
+        $cercInfrastructureAsset->cacMembers()->createMany($cacMembers);
         foreach (array_filter($oldPhotos) as $oldPhoto) {
             Storage::disk('public')->delete($oldPhoto);
         }
 
-        return redirect()->route('cerc-assets.show', $cercInfrastructureAsset)->with('status', 'Minor Tank scheme updated successfully.');
+        return redirect()->route('cerc-assets.index', ['tank_type' => $cercInfrastructureAsset->tank_type])->with('status', $this->tankLabel($cercInfrastructureAsset->tank_type).' scheme updated successfully.');
     }
 
     public function destroy(CercInfrastructureAsset $cercInfrastructureAsset): RedirectResponse
     {
-        abort_unless($cercInfrastructureAsset->tank_type === 'minor', 404);
+        $tankType = $cercInfrastructureAsset->tank_type;
         foreach (self::IMAGE_FIELDS as $column) {
             if ($cercInfrastructureAsset->{$column}) {
                 Storage::disk('public')->delete($cercInfrastructureAsset->{$column});
@@ -179,12 +195,21 @@ class CercInfrastructureAssetController extends Controller
         }
         $cercInfrastructureAsset->delete();
 
-        return redirect()->route('cerc-assets.index')->with('status', 'Minor Tank scheme deleted.');
+        return redirect()->route('cerc-assets.index', ['tank_type' => $tankType])->with('status', $this->tankLabel($tankType).' scheme deleted.');
     }
 
     private function validated(Request $request): array
     {
         return $request->validate([
+            'tank_type' => ['nullable', 'in:minor,major'],
+            'cac_members' => ['sometimes', 'array', 'max:100'],
+            'cac_members.*.cmc_name' => ['nullable', 'string', 'max:255'],
+            'cac_members.*.cac_name' => ['nullable', 'string', 'max:255'],
+            'cac_members.*.member_name' => ['nullable', 'string', 'max:255'],
+            'cac_members.*.position' => ['required_with:cac_members.*.member_name', 'nullable', 'string', 'max:255'],
+            'cac_members.*.nic_number' => ['nullable', 'string', 'max:12'],
+            'cac_members.*.gender' => ['nullable', 'in:Male,Female'],
+            'cac_members.*.contact_number' => ['nullable', 'string', 'max:20'],
             'progress' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'latitude' => ['nullable', 'numeric', 'between:5.85,9.95'],
             'longitude' => ['nullable', 'numeric', 'between:79.45,82.05'],
@@ -230,6 +255,17 @@ class CercInfrastructureAssetController extends Controller
             'smp_clearance_received_date' => ['nullable', 'date'],
             'esmp_submitted_to_procurement_date' => ['nullable', 'date'],
         ]);
+    }
+
+    private function tankType(Request $request): string
+    {
+        return in_array($request->input('tank_type', $request->query('tank_type', 'minor')), ['minor', 'major'], true)
+            ? $request->input('tank_type', $request->query('tank_type', 'minor')) : 'minor';
+    }
+
+    private function tankLabel(string $type): string
+    {
+        return $type === 'major' ? 'Major Tank' : 'Minor Tank';
     }
 
     private function storePhotos(Request $request, array &$data): void

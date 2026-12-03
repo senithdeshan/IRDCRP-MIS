@@ -41,14 +41,14 @@ class StaffProfileRegistrationTest extends TestCase
         $profile = StaffProfile::create($this->profileData());
 
         foreach (['staff', 'administrator'] as $role) {
-            $this->actingAs(User::factory()->create(['role' => $role]));
-            $this->get(route('staff-profiles.create'))->assertForbidden();
-            $this->post(route('staff-profiles.store'), $this->profileData())->assertForbidden();
-            $this->get(route('staff-profiles.edit', $profile))->assertForbidden();
-            $this->put(route('staff-profiles.update', $profile), $this->profileData([
+            $this->actingAs(User::factory()->create(['role' => $role, 'permissions' => []]));
+            $this->from(route('profile.edit'))->get(route('staff-profiles.create'))->assertRedirect(route('profile.edit'))->assertSessionHas('permission_denied');
+            $this->from(route('profile.edit'))->post(route('staff-profiles.store'), $this->profileData())->assertRedirect(route('profile.edit'))->assertSessionHas('permission_denied');
+            $this->from(route('profile.edit'))->get(route('staff-profiles.edit', $profile))->assertRedirect(route('profile.edit'))->assertSessionHas('permission_denied');
+            $this->from(route('profile.edit'))->put(route('staff-profiles.update', $profile), $this->profileData([
                 'registration_enabled' => true,
-            ]))->assertForbidden();
-            $this->delete(route('staff-profiles.destroy', $profile))->assertForbidden();
+            ]))->assertRedirect(route('profile.edit'))->assertSessionHas('permission_denied');
+            $this->from(route('profile.edit'))->delete(route('staff-profiles.destroy', $profile))->assertRedirect(route('profile.edit'))->assertSessionHas('permission_denied');
         }
 
         $this->assertModelExists($profile);
@@ -58,7 +58,7 @@ class StaffProfileRegistrationTest extends TestCase
     public function test_signed_in_staff_can_view_profiles_without_management_actions(): void
     {
         $profile = StaffProfile::create($this->profileData());
-        $this->actingAs(User::factory()->create(['role' => 'staff']));
+        $this->actingAs(User::factory()->create(['role' => 'staff', 'permissions' => ['staff.manage']]));
 
         $this->get(route('staff-profiles.index'))->assertOk()
             ->assertDontSee(route('staff-profiles.create'), false);

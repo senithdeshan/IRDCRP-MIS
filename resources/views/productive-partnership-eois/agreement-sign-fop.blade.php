@@ -60,6 +60,10 @@
                             <td class="px-5 py-4"><span @class(['rounded-full px-3 py-1 text-xs font-semibold', 'bg-emerald-100 text-emerald-800' => $tr3, 'bg-cyan-100 text-cyan-800' => !$tr3 && $tr2, 'bg-blue-100 text-blue-800' => !$tr2 && $tr1, 'bg-amber-100 text-amber-800' => !$tr1])>{{ $paymentStatus }}</span></td>
                             <td class="px-5 py-4 text-right"><div class="flex flex-wrap justify-end gap-2">
                                 <button type="button" x-data @click="$dispatch('open-modal', 'eoi-data-{{ $eoi->id }}')" class="rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800">Update Financial Data</button>
+                                @if (filled($data))
+                                    <a href="{{ route('agreement-sign-fop.print', [$eoi, 'tr1']) }}" target="_blank" rel="noopener" class="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Print TR1</a>
+                                    <a href="{{ route('agreement-sign-fop.print', $eoi) }}" target="_blank" rel="noopener" class="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Print Full EOI / Payment Report</a>
+                                @endif
                                 <a href="{{ route('selected-eois.show', [$eoi, 'from' => request()->fullUrl()]) }}" data-preserve-scroll-link aria-label="View EOI {{ $eoi->eoi_number }}" title="View details" class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"><svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></a>
                             </div></td>
                         </tr>

@@ -7,8 +7,8 @@ use App\Models\ProductivePartnershipEoiInterviewHistory;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -71,10 +71,7 @@ class ProductivePartnershipEoiController extends Controller
     {
         ProductivePartnershipEoi::create($this->validatedSingleEntry($request));
 
-        return redirect()->route('selected-eois.create')->with('eoi_result', [
-            'success' => true,
-            'message' => 'The EOI record was added successfully.',
-        ]);
+        return redirect()->route('selected-eois.index')->with('status', 'The EOI record was added successfully.');
     }
 
     public function editEntry(ProductivePartnershipEoi $eoi): View
@@ -84,6 +81,7 @@ class ProductivePartnershipEoiController extends Controller
             ->whereNotNull('province')->whereNotNull('district')->whereNotNull('ds_division')
             ->union(DB::table('tank_registrations')->select($locationColumns)
                 ->whereNotNull('province')->whereNotNull('district')->whereNotNull('ds_division'))->get();
+
         return view('productive-partnership-eois.edit', [
             'eoi' => $eoi,
             'administrativeDivisions' => config('admin_divisions.provinces', []),
@@ -95,6 +93,7 @@ class ProductivePartnershipEoiController extends Controller
     public function updateEntry(Request $request, ProductivePartnershipEoi $eoi): RedirectResponse
     {
         $eoi->update($this->validatedSingleEntry($request, $eoi));
+
         return redirect()->route('selected-eois.show', [$eoi, 'from' => $request->input('from')])->with('status', 'EOI details updated successfully.');
     }
 
@@ -484,10 +483,28 @@ class ProductivePartnershipEoiController extends Controller
             ->with('status', 'Proposal tracking updated successfully.');
     }
 
+    public function updateFullProposalStatus(Request $request, ProductivePartnershipEoi $eoi): RedirectResponse
+    {
+        abort_unless($eoi->verification_status === 'approved', 404);
+
+        $data = $request->validate([
+            'full_proposal_status' => ['required', Rule::in(['pending', 'approved', 'rejected'])],
+            'full_proposal_notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $eoi->update([
+            'full_proposal_status' => $data['full_proposal_status'],
+            'full_proposal_notes' => $data['full_proposal_notes'] ?? null,
+            'full_proposal_reviewed_at' => $data['full_proposal_status'] === 'pending' ? null : now(),
+        ]);
+
+        return redirect()->route('full-proposals.index')->with('status', 'Full proposal status updated successfully.');
+    }
+
     public function agreementSignFop(Request $request): View
     {
         $query = $this->filteredQuery($request)
             ->where('verification_status', 'approved')
+            ->where('full_proposal_status', 'approved')
             ->whereNotNull('fop_agreement_tracking->agreement_sign->date');
         $this->applyPaymentStatusFilter($query, $request);
         $stageQuery = clone $query;
@@ -516,9 +533,14 @@ class ProductivePartnershipEoiController extends Controller
 
     public function updateAgreementEoiData(Request $request, ProductivePartnershipEoi $eoi): RedirectResponse
     {
-        abort_unless($eoi->verification_status === 'approved' && filled(data_get($eoi->fop_agreement_tracking, 'agreement_sign.date')), 403);
+        abort_unless($eoi->verification_status === 'approved'
+            && $eoi->full_proposal_status === 'approved'
+            && filled(data_get($eoi->fop_agreement_tracking, 'agreement_sign.date')), 403);
         $rules = [
             'agreement_sign_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'full_proposal' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'attachments' => ['sometimes', 'array', 'max:10'],
+            'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png', 'max:20480'],
         ];
         foreach (['investment', 'tr1', 'tr2', 'tr3', 'revised'] as $stage) {
             if ($stage !== 'investment') {
@@ -541,14 +563,44 @@ class ProductivePartnershipEoiController extends Controller
             }
             $data[$stage]['total'] = number_format($cents / 100, 2, '.', '');
         }
+
+        $oldPaths = [];
+        if ($request->hasFile('full_proposal')) {
+            if (filled(data_get($data, 'full_proposal.path'))) {
+                $oldPaths[] = $data['full_proposal']['path'];
+            }
+            $file = $request->file('full_proposal');
+            $data['full_proposal'] = [
+                'path' => $file->store('productive-partnership/'.$eoi->id.'/agreement-documents', 'local'),
+                'name' => $file->getClientOriginalName(),
+            ];
+        }
+
+        $savedAttachments = $data['attachments'] ?? [];
+        foreach ($request->file('attachments', []) as $file) {
+            $key = (string) count($savedAttachments);
+            $savedAttachments[$key] = [
+                'path' => $file->store('productive-partnership/'.$eoi->id.'/agreement-documents', 'local'),
+                'name' => $file->getClientOriginalName(),
+            ];
+        }
+        if ($savedAttachments !== []) {
+            $data['attachments'] = $savedAttachments;
+        }
+
         $eoi->update(['agreement_eoi_data' => $data]);
+        foreach ($oldPaths as $oldPath) {
+            Storage::disk('local')->delete($oldPath);
+        }
 
         return back()->with('status', 'Financial data updated successfully.');
     }
 
     public function downloadAgreementDocument(ProductivePartnershipEoi $eoi, string $document)
     {
-        abort_unless($eoi->verification_status === 'approved' && filled(data_get($eoi->fop_agreement_tracking, 'agreement_sign.date')), 403);
+        abort_unless($eoi->verification_status === 'approved'
+            && $eoi->full_proposal_status === 'approved'
+            && filled(data_get($eoi->fop_agreement_tracking, 'agreement_sign.date')), 403);
         $data = $eoi->agreement_eoi_data ?? [];
         $file = $document === 'proposal' ? ($data['full_proposal'] ?? null) : ($data['attachments'][$document] ?? null);
         abort_unless($file && Storage::disk('local')->exists($file['path']), 404);
@@ -588,6 +640,7 @@ class ProductivePartnershipEoiController extends Controller
             $rows[] = $row;
         }
         fclose($handle);
+
         return $rows;
     }
 
@@ -618,6 +671,7 @@ class ProductivePartnershipEoiController extends Controller
 
             if (empty($payload['eoi_number'])) {
                 $skipped++;
+
                 continue;
             }
 
@@ -630,12 +684,7 @@ class ProductivePartnershipEoiController extends Controller
 
         $saved = $imported + $updated;
 
-        return redirect()
-            ->route('selected-eois.create')
-            ->with('eoi_result', [
-                'success' => $saved > 0,
-                'message' => "Import finished: {$imported} added, {$updated} updated, {$skipped} skipped.",
-            ]);
+        return redirect()->route('selected-eois.index')->with('status', "Import finished: {$imported} added, {$updated} updated, {$skipped} skipped.");
     }
 
     public function updateInitialStage(Request $request, ProductivePartnershipEoi $eoi): RedirectResponse
@@ -828,7 +877,7 @@ class ProductivePartnershipEoiController extends Controller
                 $query->whereNotNull("agreement_eoi_data->tr{$index}->date");
             }
             if ($through < 3) {
-                $query->whereNull("agreement_eoi_data->tr".($through + 1)."->date");
+                $query->whereNull('agreement_eoi_data->tr'.($through + 1).'->date');
             }
         }
     }
@@ -865,8 +914,11 @@ class ProductivePartnershipEoiController extends Controller
         $total = ['investment' => 0.0, 'own' => 0.0, 'loan' => 0.0, 'grant' => 0.0];
         foreach ($rows as $row) {
             $total['investment'] += (float) data_get($row->agreement_eoi_data, 'investment.total', 0);
-            foreach (['own', 'loan', 'grant'] as $field) $total[$field] += (float) data_get($row->agreement_eoi_data, "investment.{$field}", 0);
+            foreach (['own', 'loan', 'grant'] as $field) {
+                $total[$field] += (float) data_get($row->agreement_eoi_data, "investment.{$field}", 0);
+            }
         }
+
         return ['financials' => $total];
     }
 
@@ -892,6 +944,7 @@ class ProductivePartnershipEoiController extends Controller
     private function geographicSummary($query): array
     {
         $group = fn (string $field) => (clone $query)->select($field.' as name', DB::raw('count(*) as total'))->whereNotNull($field)->where($field, '<>', '')->groupBy($field)->orderByDesc('total')->get();
+
         return ['provinces' => $group('province'), 'districts' => $group('district'), 'sectors' => $group('sector')];
     }
 

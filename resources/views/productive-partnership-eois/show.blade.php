@@ -116,7 +116,7 @@
             <div class="panel-surface p-6">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                        <h2 class="text-base font-semibold text-slate-950">Draft Proposal to Agreement Signing Path</h2>
+                        <h2 class="text-base font-semibold text-slate-950">FOP Agreement Path</h2>
                         <p class="mt-1 text-sm text-slate-500">Draft proposal to agreement signing progress for this record.</p>
                     </div>
                     <span class="w-fit rounded-full bg-cyan-100 px-3 py-1 text-xs font-semibold text-cyan-800">{{ $completedTrackingStages }} / {{ $totalTrackingStages }} completed</span>
@@ -158,7 +158,7 @@
 <div class="panel-surface p-6">
                 <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h2 class="text-base font-semibold text-slate-950">Photos & Documentations</h2>
+                        <h2 class="text-base font-semibold text-slate-950">Uploaded Construction Photos & Documents</h2>
                         <p class="mt-1 text-sm text-slate-500">Pre, during, and post construction uploads with BR and proposal documents.</p>
                     </div>
                     @if ($eoi->verification_status === 'approved')
@@ -251,6 +251,12 @@
                 </div>
             </div>
         </div>
+        @if ($eoi->verification_status === 'approved')
+            <section class="panel-surface p-6">
+                <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-base font-semibold text-slate-950">Full Proposal Preparation</h2><p class="mt-1 text-sm text-slate-500">Review decision and notes for the submitted proposal.</p></div><span @class(['rounded-full px-3 py-1 text-xs font-semibold', 'bg-emerald-100 text-emerald-800' => $eoi->full_proposal_status === 'approved', 'bg-rose-100 text-rose-800' => $eoi->full_proposal_status === 'rejected', 'bg-amber-100 text-amber-800' => !in_array($eoi->full_proposal_status, ['approved', 'rejected'], true)])>{{ ucfirst($eoi->full_proposal_status ?: 'pending') }}</span></div>
+                @if (filled($eoi->full_proposal_notes))<p class="mt-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-700">{{ $eoi->full_proposal_notes }}</p>@endif
+            </section>
+        @endif
         @if ($agreementDate)
             <section class="panel-surface p-6">
                 <h2 class="text-base font-semibold text-slate-950">Financial Information</h2>
@@ -275,13 +281,25 @@
                         </div>
                     @endforeach
                 </div>
+                @if (filled($agreementData['full_proposal'] ?? null) || filled($agreementData['attachments'] ?? []))
+                    <div class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <h3 class="text-sm font-semibold text-slate-900">Agreement documents</h3>
+                        <ul class="mt-3 space-y-2 text-sm">
+                            @if (data_get($agreementData, 'full_proposal.path'))
+                                <li><a class="font-medium text-emerald-800 underline" href="{{ route('agreement-sign-fop.document', [$eoi, 'proposal']) }}">{{ data_get($agreementData, 'full_proposal.name', 'Full proposal') }}</a></li>
+                            @endif
+                            @foreach (($agreementData['attachments'] ?? []) as $attachmentKey => $attachment)
+                                <li><a class="font-medium text-emerald-800 underline" href="{{ route('agreement-sign-fop.document', [$eoi, $attachmentKey]) }}">{{ $attachment['name'] ?? 'Attachment' }}</a></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
             </section>
         @endif
-                @if (auth()->user()?->role === 'super_admin')
             <div class="panel-surface p-6">
                 <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h2 class="text-base font-semibold text-slate-950">Change History</h2>
+                        <h2 class="text-base font-semibold text-slate-950">Interview Change History</h2>
                         <p class="mt-1 text-sm text-slate-500">Every saved interview status change for this EOI.</p>
                     </div>
                     @if ($eoi->was_resubmitted_for_interview)
@@ -331,7 +349,6 @@
                     </div>
                 @endif
             </div>
-            @endif
 
 
 </section>

@@ -59,7 +59,9 @@ class StaffProfileController extends Controller
     {
         $this->authorizeManagement($request);
 
-        return view('staff-profiles.create');
+        return view('staff-profiles.create', [
+            'projectDirectorAvailable' => ! StaffProfile::query()->where('staff_type', 'Project Director')->exists(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -96,6 +98,8 @@ class StaffProfileController extends Controller
         return view('staff-profiles.edit', [
             'profile' => $staffProfile,
             'registeredAccount' => $this->registeredAccount($staffProfile),
+            'projectDirectorAvailable' => $staffProfile->staff_type === 'Project Director'
+                || ! StaffProfile::query()->where('staff_type', 'Project Director')->whereKeyNot($staffProfile->id)->exists(),
         ]);
     }
 
@@ -183,8 +187,15 @@ class StaffProfileController extends Controller
             $request->merge(['official_email' => mb_strtolower(trim($request->input('official_email')))]);
         }
 
+        $staffTypeRules = ['required', Rule::in(['Project Director', 'Deputy Project Director', 'Project Officer', 'Subject Specialist', 'Project Coordinator', 'Technical Officer', 'MIS Officer'])];
+        if ($request->input('staff_type') === 'Project Director') {
+            $staffTypeRules[] = Rule::unique('staff_profiles', 'staff_type')
+                ->where(fn ($query) => $query->where('staff_type', 'Project Director'))
+                ->ignore($profile);
+        }
+
         $data = $request->validate([
-            'staff_type' => ['required', Rule::in(['Project Director', 'Deputy Project Director', 'Subject Specialist', 'Project Coordinator', 'Technical Officer', 'MIS Officer'])],
+            'staff_type' => $staffTypeRules,
             'employment_status' => ['required', Rule::in(['In service', 'Resigned'])],
             'name_with_initials' => ['required', 'string', 'max:255'],
             'nic_number' => ['required', 'string', 'max:30', new SriLankanNic, Rule::unique('staff_profiles', 'nic_number')->ignore($profile)],
@@ -216,7 +227,16 @@ class StaffProfileController extends Controller
             'photo' => ['nullable', 'image', 'max:5120'],
             'appointment_letter' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
             'cv' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
+        ], [
+            'staff_type.unique' => 'Only one Project Director can be registered. The other staff types can have multiple profiles.',
         ]);
+
+        if ($request->input('staff_type') === 'Project Director'
+            && StaffProfile::query()->where('staff_type', 'Project Director')->when($profile, fn ($query) => $query->whereKeyNot($profile->id))->exists()) {
+            throw ValidationException::withMessages([
+                'staff_type' => 'Only one Project Director can be registered. The other staff types can have multiple profiles.',
+            ]);
+        }
 
         $data['registration_enabled'] = $request->boolean('registration_enabled');
 

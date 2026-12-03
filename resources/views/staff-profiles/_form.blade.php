@@ -26,7 +26,7 @@
                 </select>
                 @error('employment_status')<span class="staff-form-error">{{ $message }}</span>@enderror
             </label>
-            @php($staffTypes = ['Project Director', 'Deputy Project Director', 'Subject Specialist', 'Project Coordinator', 'Technical Officer', 'MIS Officer'])
+            @php($staffTypes = ['Project Director', 'Deputy Project Director', 'Project Officer', 'Subject Specialist', 'Project Coordinator', 'Technical Officer', 'MIS Officer'])
             @php($fields = [
                 ['name_with_initials', 'Name with Initials', 'text', true, 'Enter name with initials'],
                 ['nic_number', 'NIC Number', 'text', true, 'Enter NIC number'],
@@ -53,9 +53,10 @@
                 <select name="staff_type" required @class(['staff-form-control', 'staff-form-control-error' => $errors->has('staff_type')])>
                     <option value="">Select staff type</option>
                     @foreach ($staffTypes as $option)
-                        <option value="{{ $option }}" @selected(old('staff_type', $editing ? $profile->staff_type : '') === $option)>{{ $option }}</option>
+                        <option value="{{ $option }}" @selected(old('staff_type', $editing ? $profile->staff_type : '') === $option) @disabled($option === 'Project Director' && !($projectDirectorAvailable ?? true))>{{ $option }}{{ $option === 'Project Director' && !($projectDirectorAvailable ?? true) ? ' (already assigned)' : '' }}</option>
                     @endforeach
                 </select>
+                <span class="staff-form-hint">Only one Project Director can be registered. Deputy Project Directors and other staff types can have multiple profiles.</span>
                 @error('staff_type')<span class="staff-form-error">{{ $message }}</span>@enderror
             </label>
             <label class="staff-form-field">

@@ -2,19 +2,23 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\IrrigationInfrastructureAsset;
 use App\Models\IrrigationAssetCacMember;
 use App\Models\IrrigationFarmerOrganization;
 use App\Models\IrrigationFarmerOrganizationMember;
+use App\Models\IrrigationInfrastructureAsset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class IrrigationInfrastructureAssetController extends Controller
 {
     private const SCHEME_TYPES = ['Major', 'Medium', 'Minor'];
+
     private const ANICUT_TYPES = ['Large', 'Minor'];
+
     private const TANK_STATUSES = ['Functional', 'Partially functional', 'Non-functional', 'Abandoned'];
+
     private const POSITIONS = ['Member', 'Co-chairperson'];
 
     public function overview(): View
@@ -54,21 +58,27 @@ class IrrigationInfrastructureAssetController extends Controller
     {
         $data = $this->validated($request);
         $members = $data['cac_members'] ?? [];
+        $members = $this->nonEmptyCacMembers($members);
         $cmcName = $data['cmc_name'] ?? null;
         $cacName = $data['cac_name'] ?? null;
         unset($data['cmc_name'], $data['cac_name']);
         $members = array_map(fn ($member) => [...$member, 'cmc_name' => $cmcName, 'cac_name' => $cacName], $members);
         unset($data['cac_members']);
+        $organization = $data['organization'] ?? [];
+        unset($data['organization']);
         $data['created_by'] = $request->user()->id;
-        $asset = IrrigationInfrastructureAsset::create($data);
-        $asset->cacMembers()->createMany($members);
+        DB::transaction(function () use ($data, $members, $organization): void {
+            $asset = IrrigationInfrastructureAsset::create($data);
+            $asset->cacMembers()->createMany($members);
+            $this->saveOrganization($asset, $organization, auth()->id());
+        });
 
         return redirect()->route('irrigation-assets.index')->with('status', 'Irrigation infrastructure asset saved.');
     }
 
     public function edit(IrrigationInfrastructureAsset $irrigationInfrastructureAsset): View
     {
-        $irrigationInfrastructureAsset->load('cacMembers');
+        $irrigationInfrastructureAsset->load(['cacMembers', 'farmerOrganization']);
 
         return view('irrigation-assets.form', ['asset' => $irrigationInfrastructureAsset, 'editing' => true]);
     }
@@ -77,14 +87,20 @@ class IrrigationInfrastructureAssetController extends Controller
     {
         $data = $this->validated($request);
         $members = $data['cac_members'] ?? [];
+        $members = $this->nonEmptyCacMembers($members);
         $cmcName = $data['cmc_name'] ?? null;
         $cacName = $data['cac_name'] ?? null;
         unset($data['cmc_name'], $data['cac_name']);
         $members = array_map(fn ($member) => [...$member, 'cmc_name' => $cmcName, 'cac_name' => $cacName], $members);
         unset($data['cac_members']);
-        $irrigationInfrastructureAsset->update($data);
-        $irrigationInfrastructureAsset->cacMembers()->delete();
-        $irrigationInfrastructureAsset->cacMembers()->createMany($members);
+        $organization = $data['organization'] ?? [];
+        unset($data['organization']);
+        DB::transaction(function () use ($data, $members, $organization, $irrigationInfrastructureAsset, $request): void {
+            $irrigationInfrastructureAsset->update($data);
+            $irrigationInfrastructureAsset->cacMembers()->delete();
+            $irrigationInfrastructureAsset->cacMembers()->createMany($members);
+            $this->saveOrganization($irrigationInfrastructureAsset, $organization, $request->user()->id);
+        });
 
         return redirect()->route('irrigation-assets.index')->with('status', 'Irrigation infrastructure asset updated.');
     }
@@ -127,11 +143,19 @@ class IrrigationInfrastructureAssetController extends Controller
             'cmc_name' => ['nullable', 'string', 'max:255'],
             'cac_name' => ['nullable', 'string', 'max:255'],
             'cac_members' => ['nullable', 'array'],
-            'cac_members.*.member_name' => ['required', 'string', 'max:255'],
-            'cac_members.*.position' => ['required', 'in:'.implode(',', self::POSITIONS)],
+            'cac_members.*.member_name' => ['nullable', 'string', 'max:255'],
+            'cac_members.*.position' => ['nullable', 'in:'.implode(',', self::POSITIONS)],
             'cac_members.*.nic_number' => ['nullable', 'regex:/^(\d{9}[vVxX]|\d{12})$/'],
             'cac_members.*.gender' => ['nullable', 'in:Male,Female'],
             'cac_members.*.contact_number' => ['nullable', 'regex:/^\d{10}$/'],
+            'organization.name' => ['nullable', 'string', 'max:255'],
+            'organization.legal_registration_status' => ['nullable', 'required_with:organization.name', 'in:Registered,Not registered,Registration in progress'],
+            'organization.registration_number' => ['nullable', 'string', 'max:255'],
+            'organization.registration_date' => ['nullable', 'date'],
+            'organization.address' => ['nullable', 'string', 'max:5000'],
+            'organization.contact_number' => ['nullable', 'string', 'max:30'],
+            'organization.email' => ['nullable', 'email', 'max:255'],
+            'organization.total_members' => ['nullable', 'integer', 'min:0'],
         ], [
             'cac_members.*.contact_number.regex' => 'The Member Contact Number must contain exactly 10 digits.',
             'cac_members.*.nic_number.regex' => 'The Member NIC Number must contain 10 or 12 digits.',
@@ -169,5 +193,24 @@ class IrrigationInfrastructureAssetController extends Controller
             'cac_members.*.gender' => 'Member Gender',
             'cac_members.*.contact_number' => 'Member Contact Number',
         ]);
+    }
+
+    private function nonEmptyCacMembers(array $members): array
+    {
+        return array_values(array_filter($members, fn (array $member) => collect($member)->contains(fn ($value) => filled($value))));
+    }
+
+    private function saveOrganization(IrrigationInfrastructureAsset $asset, array $data, ?int $userId): void
+    {
+        if (! filled($data['name'] ?? null)) {
+            return;
+        }
+
+        $organization = $asset->farmerOrganization()->firstOrNew();
+        if (! $organization->exists) {
+            $data['created_by'] = $userId;
+        }
+        $organization->fill($data);
+        $organization->save();
     }
 }

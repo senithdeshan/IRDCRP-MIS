@@ -29,9 +29,9 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 19V9l9-5 9 5v10M3 10l9 5 9-5M12 15v5M7 12v2m10-2v2M6 20h12" /></svg>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Sections A and B</p>
-                            <h3 class="mt-1 text-lg font-semibold text-slate-950">Scheme Details & CAC</h3>
-                            <p class="mt-2 text-sm leading-6 text-slate-600">Manage irrigation scheme information and Cascade Action Committee members.</p>
+                            <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Sections A, B and C</p>
+                            <h3 class="mt-1 text-lg font-semibold text-slate-950">Scheme, CAC & Farmer Organization</h3>
+                            <p class="mt-2 text-sm leading-6 text-slate-600">Register scheme details, CAC members and its linked Farmer Organization together.</p>
                             <div class="mt-4 flex flex-wrap gap-2"><span class="irrigation-module-card-tag">{{ number_format($schemeCount) }} schemes</span><span class="irrigation-module-card-tag">{{ number_format($cacMemberCount) }} CAC members</span></div>
                         </div>
                         <span class="irrigation-module-card-arrow" aria-hidden="true">→</span>
@@ -42,8 +42,8 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20m16 0v-1.5a4.5 4.5 0 0 0-3.5-4.38M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm9-5a3.5 3.5 0 0 1-1 6.83" /></svg>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <p class="text-xs font-bold uppercase tracking-[0.15em] text-teal-700">Sections C and D</p>
-                            <h3 class="mt-1 text-lg font-semibold text-slate-950">Farmer Organization & Members</h3>
+                            <p class="text-xs font-bold uppercase tracking-[0.15em] text-teal-700">Section D · Members</p>
+                            <h3 class="mt-1 text-lg font-semibold text-slate-950">Farmer Organization Members</h3>
                             <p class="mt-2 text-sm leading-6 text-slate-600">Manage each scheme’s Farmer Organization profile and its member details.</p>
                             <div class="mt-4 flex flex-wrap gap-2"><span class="irrigation-module-card-tag">{{ number_format($organizationCount) }} organizations</span><span class="irrigation-module-card-tag">{{ number_format($farmerMemberCount) }} members</span></div>
                         </div>

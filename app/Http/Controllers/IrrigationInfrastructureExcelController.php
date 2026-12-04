@@ -18,6 +18,8 @@ use Throwable;
 
 class IrrigationInfrastructureExcelController extends Controller
 {
+    private const COMBINED_SHEET = 'Scheme_Registration';
+
     private const SHEET_FIELDS = [
         'A_Scheme' => [
             'tank_registration_number' => 'Tank Registration Number',
@@ -99,10 +101,7 @@ class IrrigationInfrastructureExcelController extends Controller
 
     public function template(SimpleXlsxWorkbook $workbook): StreamedResponse
     {
-        $sheets = [];
-        foreach (self::SHEET_FIELDS as $name => $fields) {
-            $sheets[$name] = [array_values($fields)];
-        }
+        $sheets = [self::COMBINED_SHEET => [array_values($this->combinedFields())]];
 
         $content = $workbook->write($sheets);
 
@@ -113,38 +112,33 @@ class IrrigationInfrastructureExcelController extends Controller
 
     public function export(SimpleXlsxWorkbook $workbook): StreamedResponse
     {
-        $sheets = [];
-        foreach (self::SHEET_FIELDS as $name => $fields) {
-            $sheets[$name] = [array_values($fields)];
-        }
+        $fields = $this->combinedFields();
+        $sheets = [self::COMBINED_SHEET => [array_values($fields)]];
 
-        $assets = IrrigationInfrastructureAsset::with('cacMembers')->orderBy('tank_registration_number')->get();
+        $assets = IrrigationInfrastructureAsset::with(['cacMembers', 'farmerOrganization'])->orderBy('tank_registration_number')->get();
         foreach ($assets as $asset) {
-            $sheets['A_Scheme'][] = $this->exportRow(self::SHEET_FIELDS['A_Scheme'], $asset);
-
-            foreach ($asset->cacMembers as $index => $member) {
-                $overrides = [
-                    'tank_registration_number' => $asset->tank_registration_number,
-                ];
-                if ($index > 0) {
-                    $overrides['cmc_name'] = null;
-                    $overrides['cac_name'] = null;
-                }
-                $sheets['B_CAC'][] = $this->exportRow(self::SHEET_FIELDS['B_CAC'], $member, $overrides);
-            }
-        }
-
-        $organizations = IrrigationFarmerOrganization::with(['asset', 'members'])->orderBy('name')->get();
-        foreach ($organizations as $organization) {
-            $registrationNumber = $organization->asset?->tank_registration_number;
-            $sheets['C_Organization'][] = $this->exportRow(self::SHEET_FIELDS['C_Organization'], $organization, [
-                'tank_registration_number' => $registrationNumber,
-            ]);
-
-            foreach ($organization->members as $member) {
-                $sheets['D_Members'][] = $this->exportRow(self::SHEET_FIELDS['D_Members'], $member, [
-                    'tank_registration_number' => $registrationNumber,
+            $cacMembers = $asset->cacMembers->values();
+            $organization = $asset->farmerOrganization;
+            foreach (range(0, max(0, $cacMembers->count() - 1)) as $index) {
+                $member = $cacMembers->get($index);
+                $record = array_merge($asset->attributesToArray(), [
+                    'cac_cmc_name' => $member?->cmc_name,
+                    'cac_cac_name' => $member?->cac_name,
+                    'cac_member_name' => $member?->member_name,
+                    'cac_position' => $member?->position,
+                    'cac_nic_number' => $member?->nic_number,
+                    'cac_gender' => $member?->gender,
+                    'cac_contact_number' => $member?->contact_number,
+                    'organization_name' => $organization?->name,
+                    'organization_status' => $organization?->legal_registration_status,
+                    'organization_registration_number' => $organization?->registration_number,
+                    'organization_registration_date' => $organization?->registration_date,
+                    'organization_address' => $organization?->address,
+                    'organization_contact_number' => $organization?->contact_number,
+                    'organization_email' => $organization?->email,
+                    'organization_total_members' => $organization?->total_members,
                 ]);
+                $sheets[self::COMBINED_SHEET][] = $this->exportRow($fields, (object) $record);
             }
         }
 
@@ -165,17 +159,12 @@ class IrrigationInfrastructureExcelController extends Controller
         ]);
 
         $sheets = $workbook->read($request->file('excel_file')->getRealPath());
-        if (! isset($sheets['A_Scheme'])) {
-            throw ValidationException::withMessages(['excel_file' => 'The workbook must include the A_Scheme sheet from the downloaded template.']);
+        if (! isset($sheets[self::COMBINED_SHEET])) {
+            throw ValidationException::withMessages(['excel_file' => 'The workbook must include the Scheme_Registration sheet from the downloaded template.']);
         }
 
-        $sheetRows = [];
-        foreach (self::SHEET_FIELDS as $sheetName => $fieldLabels) {
-            if (! isset($sheets[$sheetName])) {
-                continue;
-            }
-            $sheetRows[$sheetName] = $this->prepareRows($sheetName, $sheets[$sheetName], $fieldLabels);
-        }
+        $combinedRows = $this->prepareRows(self::COMBINED_SHEET, $sheets[self::COMBINED_SHEET], $this->combinedFields());
+        $sheetRows = $this->splitCombinedRows($combinedRows['records']);
 
         if ($sheetRows['A_Scheme']['records'] === []) {
             throw ValidationException::withMessages(['excel_file' => 'Add at least one scheme row to the A_Scheme sheet.']);
@@ -227,8 +216,8 @@ class IrrigationInfrastructureExcelController extends Controller
                     'tank_registration_number' => ['required', 'string'],
                     'cmc_name' => ['nullable', 'string', 'max:255'],
                     'cac_name' => ['nullable', 'string', 'max:255'],
-                    'member_name' => ['required', 'string', 'max:255'],
-                    'position' => ['required', 'in:Member,Co-chairperson'],
+                    'member_name' => ['nullable', 'string', 'max:255'],
+                    'position' => ['nullable', 'in:Member,Co-chairperson'],
                     'nic_number' => ['nullable', 'regex:/^(\d{10}|\d{9}[vVxX]|\d{12})$/'],
                     'gender' => ['nullable', 'in:Male,Female'],
                     'contact_number' => ['nullable', 'regex:/^\d{10}$/'],
@@ -274,7 +263,7 @@ class IrrigationInfrastructureExcelController extends Controller
                 $row = $this->validateRow($entry['data'], [
                     'tank_registration_number' => ['required', 'string'],
                     'name' => ['required', 'string', 'max:255'],
-                    'legal_registration_status' => ['required', 'in:Registered,Not registered,Registration in progress'],
+                    'legal_registration_status' => ['required_with:name', 'nullable', 'in:Registered,Not registered,Registration in progress'],
                     'registration_number' => ['nullable', 'string', 'max:255'],
                     'registration_date' => ['nullable', 'string'],
                     'address' => ['nullable', 'string'],
@@ -369,6 +358,7 @@ class IrrigationInfrastructureExcelController extends Controller
             'B_CAC' => ['tank_registration_number', 'member_name', 'position'],
             'C_Organization' => ['tank_registration_number', 'name', 'legal_registration_status'],
             'D_Members' => ['tank_registration_number', 'name_with_initials'],
+            self::COMBINED_SHEET => ['tank_registration_number', 'tank_name'],
         };
         foreach ($requiredHeaders as $required) {
             if (! array_key_exists($required, $fieldIndexes)) {
@@ -391,6 +381,85 @@ class IrrigationInfrastructureExcelController extends Controller
         }
 
         return ['records' => $records];
+    }
+
+    private function combinedFields(): array
+    {
+        return self::SHEET_FIELDS['A_Scheme'] + [
+            'cac_cmc_name' => 'CAC - CMC Name',
+            'cac_cac_name' => 'CAC - CAC Name',
+            'cac_member_name' => 'CAC - Member Name',
+            'cac_position' => 'CAC - Member Position',
+            'cac_nic_number' => 'CAC - Member NIC Number',
+            'cac_gender' => 'CAC - Member Gender',
+            'cac_contact_number' => 'CAC - Member Contact Number',
+            'organization_name' => 'Organization - Name',
+            'organization_status' => 'Organization - Legal / Registration Status',
+            'organization_registration_number' => 'Organization - Registration Number',
+            'organization_registration_date' => 'Organization - Registration Date',
+            'organization_address' => 'Organization - Address',
+            'organization_contact_number' => 'Organization - Contact Number',
+            'organization_email' => 'Organization - Email Address',
+            'organization_total_members' => 'Organization - Total Number of Members',
+        ];
+    }
+
+    private function splitCombinedRows(array $records): array
+    {
+        $schemes = $cacMembers = $organizations = [];
+        $seenSchemes = $seenOrganizations = [];
+        foreach ($records as $entry) {
+            $data = $entry['data'];
+            $registration = trim((string) ($data['tank_registration_number'] ?? ''));
+            $schemeData = array_intersect_key($data, self::SHEET_FIELDS['A_Scheme']);
+            $schemeData['tank_registration_number'] = $registration;
+            if (! isset($seenSchemes[$registration])) {
+                $schemes[] = ['row' => $entry['row'], 'data' => $schemeData];
+                $seenSchemes[$registration] = true;
+            }
+
+            if (collect([
+                $data['cac_cmc_name'] ?? null,
+                $data['cac_cac_name'] ?? null,
+                $data['cac_member_name'] ?? null,
+                $data['cac_position'] ?? null,
+                $data['cac_nic_number'] ?? null,
+                $data['cac_gender'] ?? null,
+                $data['cac_contact_number'] ?? null,
+            ])->contains(fn ($value) => filled($value))) {
+                $cacMembers[] = ['row' => $entry['row'], 'data' => [
+                    'tank_registration_number' => $registration,
+                    'cmc_name' => $data['cac_cmc_name'] ?? null,
+                    'cac_name' => $data['cac_cac_name'] ?? null,
+                    'member_name' => $data['cac_member_name'],
+                    'position' => $data['cac_position'] ?? null,
+                    'nic_number' => $data['cac_nic_number'] ?? null,
+                    'gender' => $data['cac_gender'] ?? null,
+                    'contact_number' => $data['cac_contact_number'] ?? null,
+                ]];
+            }
+
+            if (filled($data['organization_name'] ?? null) && ! isset($seenOrganizations[$registration])) {
+                $organizations[] = ['row' => $entry['row'], 'data' => [
+                    'tank_registration_number' => $registration,
+                    'name' => $data['organization_name'],
+                    'legal_registration_status' => $data['organization_status'] ?? null,
+                    'registration_number' => $data['organization_registration_number'] ?? null,
+                    'registration_date' => $data['organization_registration_date'] ?? null,
+                    'address' => $data['organization_address'] ?? null,
+                    'contact_number' => $data['organization_contact_number'] ?? null,
+                    'email' => $data['organization_email'] ?? null,
+                    'total_members' => $data['organization_total_members'] ?? null,
+                ]];
+                $seenOrganizations[$registration] = true;
+            }
+        }
+
+        return [
+            'A_Scheme' => ['records' => $schemes],
+            'B_CAC' => ['records' => $cacMembers],
+            'C_Organization' => ['records' => $organizations],
+        ];
     }
 
     private function validateRow(array $data, array $rules, string $sheet, int $row): array

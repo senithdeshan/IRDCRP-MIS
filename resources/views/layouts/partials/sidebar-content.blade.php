@@ -9,13 +9,6 @@
                 <span class="sidebar-brand-subtitle">Management Information System</span>
             </span>
         </a>
-        <div class="sidebar-status">
-            <span class="sidebar-status-pulse"></span>
-            <div class="min-w-0">
-                <p>Live workspace</p>
-                <span>Workspace ready</span>
-            </div>
-        </div>
     </div>
 
     @php
@@ -23,32 +16,7 @@
             && request()->routeIs(...(array) $item['active'])
             && collect($item['active_params'] ?? [])->every(fn ($value, $key) => request($key) === $value))['route'] ?? null;
 
-        $findActiveNavLabel = function (array $items) use (&$findActiveNavLabel) {
-            foreach ($items as $item) {
-                if (! empty($item['children'])) {
-                    $childLabel = $findActiveNavLabel($item['children']);
-                    if ($childLabel !== null) {
-                        return $childLabel;
-                    }
-                }
-
-                $activePatterns = (array) ($item['active'] ?? []);
-                $activeParams = $item['active_params'] ?? [];
-                if ($activePatterns !== []
-                    && request()->routeIs(...$activePatterns)
-                    && collect($activeParams)->every(fn ($value, $key) => request($key) === $value)) {
-                    return $item['label'];
-                }
-            }
-
-            return null;
-        };
-        $selectedNavLabel = $findActiveNavLabel($navItems);
     @endphp
-    <div class="sidebar-current-selection" aria-live="polite">
-        <span class="sidebar-current-selection-label">Current tab</span>
-        <span class="sidebar-current-selection-name">{{ $selectedNavLabel ?? 'Navigation' }}</span>
-    </div>
     <nav class="sidebar-nav" x-data="{ expandedComponent: @js($expandedComponent) }">
         @foreach (collect($navItems)->groupBy('section') as $section => $items)
             <div class="sidebar-section">
@@ -66,11 +34,16 @@
                         <div x-id="['component-menu']">
                             <div class="relative">
                             <a
-                                href="{{ route($item['route'], $item['params'] ?? []) }}"
+                                @if (empty($item['disabled']))
+                                    href="{{ route($item['route'], $item['params'] ?? []) }}"
+                                @else
+                                    aria-disabled="true" tabindex="-1"
+                                @endif
                                 @class([
                                     'nav-link',
                                     'nav-link-active' => $isActive,
                                     'sidebar-component-link' => ! empty($item['children']),
+                                    'nav-link-disabled' => ! empty($item['disabled']),
                                 ])
                                 style="--nav-accent: {{ $item['accent'] }}"
                             >
@@ -197,22 +170,6 @@
 
     <div class="p-4">
         <div class="profile-panel">
-            <div class="profile-user">
-                <span class="profile-avatar">
-                    @if ($layoutUserPhotoUrl)
-                        <img src="{{ $layoutUserPhotoUrl }}" alt="{{ 'Photo of '.$layoutUserName }}" class="profile-avatar-photo">
-                    @elseif ($layoutUser->isProtectedSuperAdmin())
-                        <img src="{{ asset('images/logos/super-admin-badge.svg') }}" alt="Super Admin" class="profile-avatar-badge">
-                    @else
-                        {{ $layoutUserInitials }}
-                    @endif
-                </span>
-                <span class="min-w-0">
-                    <span class="profile-name" title="{{ $layoutUserName }}">{{ $layoutUserName }}</span>
-                    <span class="profile-staff-type" title="{{ $layoutStaffType }}">{{ $layoutStaffType }}</span>
-                    <span class="profile-email">{{ Auth::user()->email }}</span>
-                </span>
-            </div>
             <div class="profile-actions">
                 <a href="{{ route('profile.edit') }}" class="profile-action profile-action-secondary">Profile</a>
                 <form method="POST" action="{{ route('logout') }}" class="flex-1">

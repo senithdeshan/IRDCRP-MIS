@@ -110,7 +110,7 @@ class CercFarmerOrganizationController extends Controller
     private function validated(Request $request, string $tankType, ?CercFarmerOrganization $organization = null): array
     {
         return $request->validate([
-            'tank_type' => ['nullable', Rule::in(['minor', 'major'])],
+            'tank_type' => ['nullable', Rule::in(['minor'])],
             'cerc_infrastructure_asset_id' => [
                 'required', 'integer',
                 Rule::exists('cerc_infrastructure_assets', 'id')->where(fn ($query) => $query->where('tank_type', $tankType)),
@@ -142,8 +142,6 @@ class CercFarmerOrganizationController extends Controller
 
     private function tankType(Request $request, string $fallback = 'minor'): string
     {
-        $type = $request->input('tank_type', $request->query('tank_type', $fallback));
-
-        return in_array($type, ['minor', 'major'], true) ? $type : $fallback;
+        return 'minor';
     }
 }

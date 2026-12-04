@@ -1044,6 +1044,11 @@ a[href], button, input, select, textarea, summary, [role="button"] {
         transition: background 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
     }
 
+    .nav-link-disabled {
+        cursor: default;
+        opacity: 0.82;
+    }
+
     .nav-link:hover {
         border-color: rgba(204, 251, 241, 0.2);
         background: rgba(255, 255, 255, 0.1);
@@ -1094,12 +1099,12 @@ a[href], button, input, select, textarea, summary, [role="button"] {
 
     .nav-link-label {
         display: block;
-        overflow: hidden;
+        overflow: visible;
         color: inherit;
         font-weight: 750;
         line-height: 1.15rem;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     .nav-link:not(.nav-link-active) .nav-link-caption {
@@ -1112,12 +1117,12 @@ a[href], button, input, select, textarea, summary, [role="button"] {
 
     .nav-link-caption {
         display: block;
-        overflow: hidden;
+        overflow: visible;
         font-size: 0.72rem;
         font-weight: 600;
         line-height: 1rem;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     .nav-chevron {

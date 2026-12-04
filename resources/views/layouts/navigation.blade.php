@@ -1,13 +1,13 @@
 @php
     $navItems = [
-        ['label' => 'Dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'accent' => '#0f766e', 'icon' => 'dashboard', 'section' => 'Workspace'],
-        ['label' => 'STAFF PROFILE IRDCRP', 'route' => 'staff-profiles.index', 'active' => 'staff-profiles.*', 'accent' => '#2563eb', 'icon' => 'staff', 'section' => 'Workspace'],
-        ['label' => 'User Management', 'route' => 'user-management.index', 'active' => 'user-management.*', 'accent' => '#059669', 'icon' => 'staff', 'section' => 'Workspace'],
+        ['label' => 'Dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'accent' => '#0f766e', 'icon' => 'dashboard', 'section' => 'Overview'],
+        ['label' => 'STAFF PROFILE IRDCRP', 'route' => 'staff-profiles.index', 'active' => 'staff-profiles.*', 'accent' => '#2563eb', 'icon' => 'staff', 'section' => 'Management'],
+        ['label' => 'User Permission Management', 'route' => 'user-management.index', 'active' => 'user-management.*', 'accent' => '#059669', 'icon' => 'staff', 'section' => 'Management'],
         [
-            'label' => 'Component 1.2 – Productive Partnership',
+            'label' => 'Productive Partnership',
             'route' => 'productive-partnership.index',
             'active' => ['productive-partnership.*', 'farmer-organizations.*', 'selected-eois.*', 'reviewed-interviews.*', 'field-visits.*', 'approved-farmer-producer-groups.*', 'agreement-sign-fop.*'],
-            'accent' => '#d97706',
+            'accent' => '#eab308',
             'icon' => 'partnership',
             'section' => 'Component 1',
             'children' => [
@@ -20,10 +20,10 @@
         ],
         [
             'label' => 'Component 1.3',
-            'caption' => 'Youth and Women Entrepreneurs',
+            'caption' => 'Youth and Women Entrepreneurship',
             'route' => 'youth-women.index',
             'active' => ['youth-women.*', 'business-information.*', 'individual-eois.*', 'individual-workflow.*'],
-            'accent' => '#7c3aed',
+            'accent' => '#eab308',
             'icon' => 'entrepreneurs',
             'section' => 'Component 1',
             'children' => [
@@ -59,47 +59,47 @@
             ],
         ],
         [
-            'label' => 'Component 2',
-            'caption' => 'Cascade and Tank Records',
+            'label' => 'Component 2.1 · DAD',
             'route' => 'component-two.index',
             'active' => ['component-two.*', 'cascade-registration.*', 'tank-registration.*'],
-            'accent' => '#0891b2',
+            'accent' => '#eab308',
             'icon' => 'records',
-            'section' => 'IRDCRP modules',
+            'section' => 'Component 2',
             'children' => [
-                ['label' => 'Cascade Registration', 'route' => 'cascade-registration.index', 'active' => 'cascade-registration.*'],
-                ['label' => 'Tank Registration', 'route' => 'tank-registration.index', 'active' => 'tank-registration.*'],
+                ['label' => 'Tank Details', 'route' => 'tank-registration.index', 'active' => 'tank-registration.*'],
+                ['label' => 'Farmer Organization Members', 'route' => 'cascade-registration.index', 'active' => 'cascade-registration.*'],
             ],
         ],
         [
-            'label' => 'Irrigation Infrastructure Assets Rehabilitated / Modernized',
+            'label' => 'Component 2.2 · ID, PID, MASL',
             'route' => 'irrigation-assets.overview',
             'active' => ['irrigation-assets.*', 'irrigation-farmer-organizations.*'],
-            'accent' => '#0f766e',
+            'accent' => '#eab308',
             'icon' => 'records',
-            'section' => 'IRDCRP modules',
+            'section' => 'Component 2',
             'children' => [
-                ['label' => 'Scheme Details (A and B)', 'route' => 'irrigation-assets.index', 'active' => 'irrigation-assets.*'],
-                ['label' => 'Farmer Organization & Members (C and D)', 'route' => 'irrigation-farmer-organizations.index', 'active' => 'irrigation-farmer-organizations.*'],
+                ['label' => 'Scheme Details', 'route' => 'irrigation-assets.index', 'active' => 'irrigation-assets.*'],
+                ['label' => 'Farmer Organization Members', 'route' => 'irrigation-farmer-organizations.index', 'active' => 'irrigation-farmer-organizations.*'],
             ],
         ],
         [
-            'label' => 'CERC', 'route' => 'cerc.index',
-            'active' => ['cerc-assets.*'], 'accent' => '#0f766e', 'icon' => 'records', 'section' => 'IRDCRP modules',
+            'label' => 'Component 2.3 Climate Smart Agriculture',
+            'route' => 'component-two.index',
+            'active' => [],
+            'accent' => '#eab308',
+            'icon' => 'records',
+            'section' => 'Component 2',
+            'disabled' => true,
+        ],
+        [
+            'label' => 'Component 5 · CERC', 'route' => 'cerc.index',
+            'active' => ['cerc-assets.*'], 'accent' => '#eab308', 'icon' => 'records', 'section' => 'Component 5',
             'children' => [
-                ['label' => 'Minor Tank', 'route' => 'cerc-assets.index', 'params' => ['tank_type' => 'minor'], 'active' => 'cerc-assets.*', 'active_params' => ['tank_type' => 'minor'], 'children' => [
-                    ['label' => 'Scheme Registration', 'route' => 'cerc-assets.create', 'params' => ['tank_type' => 'minor'], 'active' => 'cerc-assets.create', 'active_params' => ['tank_type' => 'minor']],
-                    ['label' => 'Scheme Details', 'route' => 'cerc-assets.index', 'params' => ['tank_type' => 'minor'], 'active' => 'cerc-assets.index', 'active_params' => ['tank_type' => 'minor']],
-                ]],
-                ['label' => 'Major Tank', 'route' => 'cerc-assets.index', 'params' => ['tank_type' => 'major'], 'active' => 'cerc-assets.*', 'active_params' => ['tank_type' => 'major'], 'children' => [
-                    ['label' => 'Scheme Registration', 'route' => 'cerc-assets.create', 'params' => ['tank_type' => 'major'], 'active' => 'cerc-assets.create', 'active_params' => ['tank_type' => 'major']],
-                    ['label' => 'Scheme Details', 'route' => 'cerc-assets.index', 'params' => ['tank_type' => 'major'], 'active' => 'cerc-assets.index', 'active_params' => ['tank_type' => 'major']],
-                ]],
-                ['label' => 'Farmer Organizations & Members', 'route' => 'cerc-farmer-organizations.index', 'params' => ['tank_type' => 'minor'], 'active' => 'cerc-farmer-organizations.*'],
+                ['label' => 'Minor Tank Details', 'route' => 'cerc-assets.index', 'params' => ['tank_type' => 'minor'], 'active' => 'cerc-assets.*', 'active_params' => ['tank_type' => 'minor']],
+                ['label' => 'Farmer Organization Members', 'route' => 'cerc-farmer-organizations.index', 'params' => ['tank_type' => 'minor'], 'active' => 'cerc-farmer-organizations.*'],
             ],
         ],
-        ['label' => 'Reports', 'route' => 'reports.index', 'active' => 'reports.*', 'accent' => '#059669', 'icon' => 'reports', 'section' => 'Management'],
-        ['label' => 'Settings', 'route' => 'settings.index', 'active' => 'settings.*', 'accent' => '#475569', 'icon' => 'settings', 'section' => 'Development'],
+        ['label' => 'Report', 'route' => 'reports.index', 'active' => 'reports.*', 'accent' => '#059669', 'icon' => 'reports', 'section' => 'Overview'],
     ];
 
     $filterNavItems = function (array $items) use (&$filterNavItems) {
@@ -107,6 +107,7 @@
         if (! $user || $user->isSuperAdmin()) return $items;
 
         return collect($items)->map(function ($item) use ($user, &$filterNavItems) {
+            if (! empty($item['disabled'])) return $item;
             $children = $filterNavItems($item['children'] ?? []);
             $module = \App\Http\Middleware\EnsureModulePermission::moduleForRoute($item['route']);
             $canView = $module && $user->hasModulePermission($module, 'view');

@@ -263,8 +263,7 @@ class CercInfrastructureExcelController extends Controller
 
     private function tankType(Request $request): string
     {
-        return in_array($request->input('tank_type', $request->query('tank_type', 'minor')), ['minor', 'major'], true)
-            ? $request->input('tank_type', $request->query('tank_type', 'minor')) : 'minor';
+        return 'minor';
     }
 
     private function validateRecord(array $data, int $row): array

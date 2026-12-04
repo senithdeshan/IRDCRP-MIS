@@ -15,7 +15,6 @@
             @if (session('status'))<div role="status" class="irrigation-notice">{{ session('status') }}</div>@endif
             <div class="flex flex-wrap gap-2">
                 <a href="{{ route('cerc-farmer-organizations.index', ['tank_type' => 'minor']) }}" class="tank-rehab-secondary">Minor Tanks</a>
-                <a href="{{ route('cerc-farmer-organizations.index', ['tank_type' => 'major']) }}" class="tank-rehab-secondary">Major Tanks</a>
                 <a href="{{ route('cerc.index') }}" class="tank-rehab-secondary">Back to CERC</a>
             </div>
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

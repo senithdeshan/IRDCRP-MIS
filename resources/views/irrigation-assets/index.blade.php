@@ -4,7 +4,7 @@
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">One-time information · Irrigation Infrastructure</p>
                 <h1 class="text-2xl font-semibold text-slate-950">Irrigation Infrastructure Assets Rehabilitated / Modernized</h1>
-                <p class="mt-1 text-sm text-slate-500">Scheme details and Cascade Action Committee member records.</p>
+                <p class="mt-1 text-sm text-slate-500">Scheme details, CAC records and linked Farmer Organization information.</p>
             </div>
             <a href="{{ route('irrigation-assets.create') }}" class="tank-rehab-action">Add scheme</a>
         </div>
@@ -23,7 +23,7 @@
                     <div class="max-w-2xl">
                         <p class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Excel data entry</p>
                         <h2 class="mt-1 text-lg font-semibold text-slate-950">Download the template or upload a completed workbook</h2>
-                        <p class="mt-1 text-sm leading-6 text-slate-500">Use the four sheets A_Scheme, B_CAC, C_Organization and D_Members. Enter Tank Registration Number in each sheet to link related records.</p>
+                        <p class="mt-1 text-sm leading-6 text-slate-500">Use the single Scheme_Registration sheet for Scheme Details, CAC and Farmer Organization information. Repeat the scheme registration number on each row when adding multiple CAC members. Farmer Organization member details remain separate.</p>
                         <div class="mt-4 flex flex-wrap gap-2">
                             <a href="{{ route('irrigation-assets.template') }}" class="tank-rehab-secondary">Download Excel Template</a>
                             <a href="{{ route('irrigation-assets.export') }}" class="tank-rehab-secondary">Download Current Records</a>

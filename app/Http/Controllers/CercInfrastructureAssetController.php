@@ -29,12 +29,9 @@ class CercInfrastructureAssetController extends Controller
     public function overview(): View
     {
         $minorCount = CercInfrastructureAsset::where('tank_type', 'minor')->count();
-        $majorCount = CercInfrastructureAsset::where('tank_type', 'major')->count();
 
         return view('cerc-assets.overview', [
-            'schemeCount' => $minorCount + $majorCount,
             'minorSchemeCount' => $minorCount,
-            'majorSchemeCount' => $majorCount,
         ]);
     }
 
@@ -201,7 +198,7 @@ class CercInfrastructureAssetController extends Controller
     private function validated(Request $request): array
     {
         return $request->validate([
-            'tank_type' => ['nullable', 'in:minor,major'],
+            'tank_type' => ['nullable', 'in:minor'],
             'cac_members' => ['sometimes', 'array', 'max:100'],
             'cac_members.*.cmc_name' => ['nullable', 'string', 'max:255'],
             'cac_members.*.cac_name' => ['nullable', 'string', 'max:255'],
@@ -259,13 +256,12 @@ class CercInfrastructureAssetController extends Controller
 
     private function tankType(Request $request): string
     {
-        return in_array($request->input('tank_type', $request->query('tank_type', 'minor')), ['minor', 'major'], true)
-            ? $request->input('tank_type', $request->query('tank_type', 'minor')) : 'minor';
+        return 'minor';
     }
 
     private function tankLabel(string $type): string
     {
-        return $type === 'major' ? 'Major Tank' : 'Minor Tank';
+        return 'Minor Tank';
     }
 
     private function storePhotos(Request $request, array &$data): void

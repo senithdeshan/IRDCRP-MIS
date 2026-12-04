@@ -2,7 +2,6 @@
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <div class="mb-2 flex gap-2"><a class="cerc-excel-link" href="{{ route('cerc-assets.index', ['tank_type' => 'minor']) }}">Minor Tanks</a><a class="cerc-excel-link" href="{{ route('cerc-assets.index', ['tank_type' => 'major']) }}">Major Tanks</a></div>
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">CERC Â· Minor Tank</p>
                 <h1 class="text-2xl font-semibold text-slate-950">Scheme Details</h1>
                 <p class="mt-1 text-sm text-slate-500">Review and manage registered {{ $tankLabel }} schemes.</p>

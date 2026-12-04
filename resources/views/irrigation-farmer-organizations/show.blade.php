@@ -51,23 +51,22 @@
                     <h2 class="text-lg font-semibold text-slate-900">Section D: Farmer Organization Member Details</h2>
                     <p class="mt-1 text-sm text-slate-500">{{ $organization->members->count() }} member record(s).</p>
                 </div>
-                <div class="space-y-4">
-                    @forelse ($organization->members as $member)
-                        <article class="irrigation-member-detail">
-                            <h3>Farmer Organization Member {{ $loop->iteration }}</h3>
-                            <dl class="irrigation-detail-grid grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                <div class="irrigation-detail-field"><dt>Name with Initials</dt><dd>{{ $member->name_with_initials }}</dd></div>
-                                <div class="irrigation-detail-field"><dt>Gender</dt><dd>{{ $display($member->gender) }}</dd></div>
-                                <div class="irrigation-detail-field"><dt>NIC</dt><dd>{{ $display($member->nic_number) }}</dd></div>
-                                <div class="irrigation-detail-field"><dt>Phone Number</dt><dd>{{ $display($member->phone_number) }}</dd></div>
-                                <div class="irrigation-detail-field"><dt>Address</dt><dd>{{ $display($member->address) }}</dd></div>
-                                <div class="irrigation-detail-field"><dt>Land Extent (acres)</dt><dd>{{ $display($member->land_extent_acres) }}</dd></div>
-                                <div class="irrigation-detail-field"><dt>Role in Farmer Organization</dt><dd>{{ $display($member->role_in_organization) }}</dd></div>
-                            </dl>
-                        </article>
-                    @empty
-                        <p class="irrigation-detail-empty">No Farmer Organization members recorded.</p>
-                    @endforelse
+                <div class="mb-5 grid gap-3 sm:grid-cols-3">
+                    <div class="metric-tile p-4"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Members</p><p class="mt-2 text-2xl font-semibold text-emerald-700">{{ number_format($organization->members->count()) }}</p></div>
+                    <div class="metric-tile p-4"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Male Members</p><p class="mt-2 text-2xl font-semibold text-slate-900">{{ number_format($organization->members->where('gender', 'Male')->count()) }}</p></div>
+                    <div class="metric-tile p-4"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Female Members</p><p class="mt-2 text-2xl font-semibold text-slate-900">{{ number_format($organization->members->where('gender', 'Female')->count()) }}</p></div>
+                </div>
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                        <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Member ID</th><th class="px-4 py-3">Name with Initials</th><th class="px-4 py-3">Gender</th><th class="px-4 py-3">NIC</th><th class="px-4 py-3">Phone Number</th><th class="px-4 py-3">Address</th><th class="px-4 py-3">Land Extent (acres)</th><th class="px-4 py-3">Role</th></tr></thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @forelse ($organization->members as $member)
+                                <tr><td class="px-4 py-3 font-medium text-emerald-800">{{ $display($member->membership_number) }}</td><td class="px-4 py-3 font-medium text-slate-900">{{ $member->name_with_initials }}</td><td class="px-4 py-3">{{ $display($member->gender) }}</td><td class="px-4 py-3">{{ $display($member->nic_number) }}</td><td class="px-4 py-3">{{ $display($member->phone_number) }}</td><td class="px-4 py-3">{{ $display($member->address) }}</td><td class="px-4 py-3">{{ $display($member->land_extent_acres) }}</td><td class="px-4 py-3">{{ $display($member->role_in_organization) }}</td></tr>
+                            @empty
+                                <tr><td colspan="8" class="px-4 py-8 text-center text-slate-500">No Farmer Organization members recorded for this scheme.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
             </section>
         </div>

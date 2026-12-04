@@ -8,6 +8,7 @@ use App\Http\Controllers\FarmerOrganizationController;
 use App\Http\Controllers\IndividualAgreementController;
 use App\Http\Controllers\IndividualWorkflowController;
 use App\Http\Controllers\IrrigationFarmerOrganizationController;
+use App\Http\Controllers\IrrigationFarmerOrganizationMemberController;
 use App\Http\Controllers\IrrigationInfrastructureAssetController;
 use App\Http\Controllers\IrrigationInfrastructureExcelController;
 use App\Http\Controllers\ProductivePartnershipEoiController;
@@ -160,6 +161,12 @@ Route::middleware(['auth', 'module.permission'])->group(function () {
 
     Route::resource('irrigation-farmer-organizations', IrrigationFarmerOrganizationController::class)
         ->names('irrigation-farmer-organizations');
+    Route::post('/irrigation-farmer-organizations/{irrigationFarmerOrganization}/members', [IrrigationFarmerOrganizationMemberController::class, 'store'])
+        ->name('irrigation-farmer-organizations.members.store');
+    Route::get('/irrigation-farmer-organizations/{irrigationFarmerOrganization}/members/template', [IrrigationFarmerOrganizationMemberController::class, 'template'])
+        ->name('irrigation-farmer-organizations.members.template');
+    Route::post('/irrigation-farmer-organizations/{irrigationFarmerOrganization}/members/import', [IrrigationFarmerOrganizationMemberController::class, 'import'])
+        ->name('irrigation-farmer-organizations.members.import');
 
     Route::get('/cerc', [CercInfrastructureAssetController::class, 'overview'])->name('cerc.index');
     Route::resource('cerc-farmer-organizations', CercFarmerOrganizationController::class)

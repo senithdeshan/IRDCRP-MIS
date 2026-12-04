@@ -12,7 +12,7 @@
 
     @php
         $members = old('members', $organization->exists ? $organization->members->map(fn ($member) => $member->only([
-            'name_with_initials', 'gender', 'nic_number', 'phone_number', 'address', 'land_extent_acres', 'role_in_organization',
+            'membership_number', 'name_with_initials', 'gender', 'nic_number', 'phone_number', 'address', 'land_extent_acres', 'role_in_organization',
         ]))->all() : [[
             'name_with_initials' => '', 'gender' => '', 'nic_number' => '', 'phone_number' => '', 'address' => '',
             'land_extent_acres' => '', 'role_in_organization' => '',
@@ -66,6 +66,7 @@
                 <div x-ref="memberRows" class="space-y-4">
                     @foreach ($members as $i => $member)
                         <div data-cac-member class="irrigation-member-row">
+                            <input type="hidden" name="members[{{ $i }}][membership_number]" value="{{ $member['membership_number'] ?? '' }}">
                             <div class="mb-4 flex items-center justify-between"><h3 class="text-sm font-semibold">Member {{ $i + 1 }}</h3><button type="button" x-show="$root.querySelectorAll('[data-cac-member]').length > 1" @click="$el.closest('[data-cac-member]').remove()" class="text-sm font-medium text-red-600">Remove</button></div>
                             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                                 @foreach ($memberTextFields as $field => $label)

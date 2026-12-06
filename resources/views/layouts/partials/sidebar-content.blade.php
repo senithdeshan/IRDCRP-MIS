@@ -18,7 +18,7 @@
 
     @endphp
     <nav class="sidebar-nav" x-data="{ expandedComponent: @js($expandedComponent) }">
-        @foreach (collect($navItems)->groupBy('section') as $section => $items)
+        @foreach (collect($navItems)->groupBy('section')->sortBy(fn ($items, $section) => array_search($section, ['Overview', 'Management', 'Component 1', 'Component 2', 'Component 5', 'Component 3'], true)) as $section => $items)
             <div class="sidebar-section">
                 <p class="sidebar-section-label">{{ $section }}</p>
                 <div class="space-y-1">
@@ -119,22 +119,31 @@
                                 <div class="sub-nav-group" data-default-open="{{ $expandedComponent === $item['route'] ? 'true' : 'false' }}" :id="$id('component-menu')" x-show="expandedComponent === @js($item['route'])" x-cloak>
                                     @foreach ($item['children'] as $child)
                                         @php
-                                            $childActivePatterns = (array) $child['active'];
+                                            $childActivePatterns = (array) ($child['active'] ?? []);
                                             $childActiveParams = $child['active_params'] ?? [];
-                                            $isChildActive = request()->routeIs(...$childActivePatterns)
+                                            $isChildActive = empty($child['disabled'])
+                                                && $childActivePatterns !== []
+                                                && request()->routeIs(...$childActivePatterns)
                                                 && collect($childActiveParams)->every(fn ($value, $key) => request($key) === $value);
                                         @endphp
 
-                                        <a
-                                            href="{{ route($child['route'], $child['params'] ?? []) }}"
-                                            @class([
-                                                'sub-nav-link',
-                                                'sub-nav-link-active' => $isChildActive,
-                                            ])
-                                        >
-                                            <span class="sub-nav-marker" aria-hidden="true"></span>
-                                            {{ $child['label'] }}
-                                        </a>
+                                        @if (! empty($child['disabled']))
+                                            <span class="sub-nav-link opacity-60" aria-disabled="true">
+                                                <span class="sub-nav-marker" aria-hidden="true"></span>
+                                                {{ $child['label'] }}
+                                            </span>
+                                        @else
+                                            <a
+                                                href="{{ route($child['route'], $child['params'] ?? []) }}"
+                                                @class([
+                                                    'sub-nav-link',
+                                                    'sub-nav-link-active' => $isChildActive,
+                                                ])
+                                            >
+                                                <span class="sub-nav-marker" aria-hidden="true"></span>
+                                                {{ $child['label'] }}
+                                            </a>
+                                        @endif
 
                                         @if (! empty($child['children']))
                                             <div class="sub-nav-group sub-nav-group-nested">

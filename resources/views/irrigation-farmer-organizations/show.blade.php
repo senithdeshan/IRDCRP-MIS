@@ -31,6 +31,7 @@
 
     <section class="irrigation-module px-4 py-6 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-7xl space-y-5">
+            @if (session('status'))<div class="irrigation-notice" role="status">{{ session('status') }}</div>@endif
             <section class="irrigation-form-card irrigation-detail-card">
                 <div class="mb-5 border-b border-slate-100 pb-4">
                     <h2 class="text-lg font-semibold text-slate-900">Section C: Farmer Organization</h2>
@@ -57,17 +58,30 @@
                     <div class="metric-tile p-4"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Female Members</p><p class="mt-2 text-2xl font-semibold text-slate-900">{{ number_format($organization->members->where('gender', 'Female')->count()) }}</p></div>
                 </div>
                 <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    @if (auth()->user()->isSuperAdmin())
+                        <form id="delete-selected-members" method="POST" action="{{ route('irrigation-farmer-organizations.members.destroy-selected', $organization) }}" onsubmit="return confirm('Delete the selected member records? This cannot be undone.')">@csrf @method('DELETE')</form>
+                        <div class="member-selection-toolbar">
+                            <label class="member-select-all-label"><input class="member-delete-checkbox" type="checkbox" aria-label="Select all members" onchange="document.querySelectorAll('.member-row-checkbox').forEach(box => box.checked = this.checked)"> <span>Select all</span></label>
+                            <button type="submit" form="delete-selected-members" class="member-bulk-delete-button">Delete selected</button>
+                        </div>
+                    @endif
                     <table class="min-w-full divide-y divide-slate-200 text-sm">
-                        <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Member ID</th><th class="px-4 py-3">Name with Initials</th><th class="px-4 py-3">Gender</th><th class="px-4 py-3">NIC</th><th class="px-4 py-3">Phone Number</th><th class="px-4 py-3">Address</th><th class="px-4 py-3">Land Extent (acres)</th><th class="px-4 py-3">Role</th></tr></thead>
+                        <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr>@if (auth()->user()->isSuperAdmin())<th class="px-4 py-3">Select</th>@endif<th class="px-4 py-3">Member ID</th><th class="px-4 py-3">Name with Initials</th><th class="px-4 py-3">Gender</th><th class="px-4 py-3">NIC</th><th class="px-4 py-3">Phone Number</th><th class="px-4 py-3">Address</th><th class="px-4 py-3">Land Extent (acres)</th><th class="px-4 py-3">Role in Farmer Organization</th></tr></thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse ($organization->members as $member)
-                                <tr><td class="px-4 py-3 font-medium text-emerald-800">{{ $display($member->membership_number) }}</td><td class="px-4 py-3 font-medium text-slate-900">{{ $member->name_with_initials }}</td><td class="px-4 py-3">{{ $display($member->gender) }}</td><td class="px-4 py-3">{{ $display($member->nic_number) }}</td><td class="px-4 py-3">{{ $display($member->phone_number) }}</td><td class="px-4 py-3">{{ $display($member->address) }}</td><td class="px-4 py-3">{{ $display($member->land_extent_acres) }}</td><td class="px-4 py-3">{{ $display($member->role_in_organization) }}</td></tr>
+                                <tr>@if (auth()->user()->isSuperAdmin())<td class="px-4 py-3"><input class="member-delete-checkbox member-row-checkbox" form="delete-selected-members" type="checkbox" name="member_ids[]" value="{{ $member->id }}" aria-label="Select {{ $member->name_with_initials }}"></td>@endif<td class="px-4 py-3 font-medium text-emerald-800">{{ $display($member->membership_number) }}</td><td class="px-4 py-3 font-medium text-slate-900">{{ $member->name_with_initials }}</td><td class="px-4 py-3">{{ $display($member->gender) }}</td><td class="px-4 py-3">{{ $display($member->nic_number) }}</td><td class="px-4 py-3">{{ $display($member->phone_number) }}</td><td class="px-4 py-3">{{ $display($member->address) }}</td><td class="px-4 py-3">{{ $display($member->land_extent_acres) }}</td><td class="px-4 py-3">{{ $display($member->role_in_organization) }}</td></tr>
                             @empty
-                                <tr><td colspan="8" class="px-4 py-8 text-center text-slate-500">No Farmer Organization members recorded for this scheme.</td></tr>
+                                <tr><td colspan="{{ auth()->user()->isSuperAdmin() ? 10 : 9 }}" class="px-4 py-8 text-center text-slate-500">No Farmer Organization members recorded for this scheme.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
+                @if (auth()->user()->isSuperAdmin())
+                    <form method="POST" action="{{ route('irrigation-farmer-organizations.members.destroy-all', $organization) }}" onsubmit="return confirm('Delete ALL member records for this organization? This cannot be undone.')" class="flex justify-end">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="member-bulk-delete-button">Delete all members</button>
+                    </form>
+                @endif
             </section>
         </div>
     </section>

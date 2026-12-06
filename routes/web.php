@@ -167,6 +167,10 @@ Route::middleware(['auth', 'module.permission'])->group(function () {
         ->name('irrigation-farmer-organizations.members.template');
     Route::post('/irrigation-farmer-organizations/{irrigationFarmerOrganization}/members/import', [IrrigationFarmerOrganizationMemberController::class, 'import'])
         ->name('irrigation-farmer-organizations.members.import');
+    Route::delete('/irrigation-farmer-organizations/{irrigationFarmerOrganization}/members', [IrrigationFarmerOrganizationMemberController::class, 'destroySelected'])
+        ->name('irrigation-farmer-organizations.members.destroy-selected');
+    Route::delete('/irrigation-farmer-organizations/{irrigationFarmerOrganization}/members/all', [IrrigationFarmerOrganizationMemberController::class, 'destroyAll'])
+        ->name('irrigation-farmer-organizations.members.destroy-all');
 
     Route::get('/cerc', [CercInfrastructureAssetController::class, 'overview'])->name('cerc.index');
     Route::resource('cerc-farmer-organizations', CercFarmerOrganizationController::class)

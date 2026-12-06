@@ -29,6 +29,14 @@
         @keydown.escape.window="closeMembers(); closeDelete()">
         <div class="mx-auto max-w-7xl space-y-5">
             @if (session('status'))<div class="irrigation-notice">{{ session('status') }}</div>@endif
+            @if (session('import_row_errors'))
+                <div class="irrigation-validation-summary" role="alert" aria-live="assertive">
+                    <strong>★ Member sheet import alert: some rows need attention.</strong>
+                    <ul class="mt-2 list-disc pl-5">
+                        @foreach (session('import_row_errors') as $rowError)<li>{{ $rowError }}</li>@endforeach
+                    </ul>
+                </div>
+            @endif
             @if ($errors->any())
                 <div class="irrigation-validation-summary" role="alert"><strong>Please review the member details.</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
             @endif
@@ -116,7 +124,7 @@
 
                 <div class="my-6 border-t border-slate-200"></div>
                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-semibold text-slate-900">Upload members from Excel</h3><p class="mt-1 text-sm text-slate-600">Member IDs are generated automatically for this scheme.</p></div><a :href="memberContext.template_url" class="tank-rehab-secondary">Download Excel Template</a></div>
+                    <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-semibold text-slate-900">Upload members from Excel</h3><p class="mt-1 text-sm text-slate-600">Use the seven columns in the template. NIC may be left blank; member IDs are generated automatically.</p></div><a :href="memberContext.template_url" class="tank-rehab-secondary">Download Excel Template</a></div>
                     <form method="POST" :action="memberContext.import_url" enctype="multipart/form-data" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
                         @csrf
                         <input type="file" name="members_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required class="irrigation-excel-file min-w-0 flex-1">

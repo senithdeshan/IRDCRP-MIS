@@ -343,6 +343,62 @@
     background: #912018;
 }
 
+.member-selection-toolbar {
+    display: flex;
+    min-height: 2.5rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: #fffbeb;
+    padding: .4rem .65rem;
+}
+
+.member-select-all-label {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    color: #334155;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.irrigation-module .member-delete-checkbox,
+.irrigation-module table .member-delete-checkbox {
+    display: inline-block !important;
+    width: 18px !important;
+    min-width: 18px !important;
+    height: 18px !important;
+    min-height: 18px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 3px;
+    vertical-align: middle;
+    accent-color: #0f766e;
+    cursor: pointer;
+}
+
+.member-bulk-delete-button {
+    display: inline-flex;
+    width: auto;
+    min-height: 1.9rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #b4232f;
+    border-radius: .5rem;
+    background: #b4232f;
+    padding: .3rem .65rem;
+    color: #fff;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.member-bulk-delete-button:hover { background: #912018; }
+
 @keyframes irrigation-delete-appear {
     from { opacity: 0; transform: translateY(5px) scale(0.985); }
     to { opacity: 1; transform: translateY(0) scale(1); }
